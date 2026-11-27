@@ -151,9 +151,18 @@ class _BillingScreenState extends State<BillingScreen>
         _service.getUnbilledLessons(),
         _service.getContracts(),
       ]);
+      if (!mounted) return;
       setState(() {
         _unbilled = results[0] as List<Lesson>;
         _contracts = results[1] as List<Contract>;
+        if (_unbilledSelectedContract != null &&
+            !_contracts.any((c) => c.id == _unbilledSelectedContract!.id)) {
+          _unbilledSelectedContract = null;
+        }
+        if (_billedSelectedContract != null &&
+            !_contracts.any((c) => c.id == _billedSelectedContract!.id)) {
+          _billedSelectedContract = null;
+        }
       });
     } catch (e) {
       _showError(e);
@@ -165,7 +174,9 @@ class _BillingScreenState extends State<BillingScreen>
   Future<void> _loadBilled() async {
     setState(() => _loadingBilled = true);
     try {
-      _billed = await _service.getBilledLessons();
+      final billed = await _service.getBilledLessons();
+      if (!mounted) return;
+      _billed = billed;
     } catch (e) {
       _showError(e);
     } finally {
@@ -191,7 +202,7 @@ class _BillingScreenState extends State<BillingScreen>
 
     final lines = lessons.map((l) {
       final data = '${dateFmt.format(l.startDateTime)} ${timeFmt.format(l.startDateTime)}';
-      final durata = l.duration.substring(0, 5); // HH:mm
+      final durata = l.duration.length >= 5 ? l.duration.substring(0, 5) : l.duration; // HH:mm
       final descrizione = (l.summary?.isNotEmpty == true)
           ? l.summary!
           : (l.description?.isNotEmpty == true ? l.description! : '—');
@@ -332,13 +343,17 @@ class _BillingScreenState extends State<BillingScreen>
       ),
     );
 
-    if (confirmed == true && invoiceController.text.trim().isNotEmpty) {
+    final invoiceNumber = invoiceController.text.trim();
+    invoiceController.dispose();
+
+    if (confirmed == true && invoiceNumber.isNotEmpty) {
       try {
         await _service.markLessonsAsBilled(
           lessonIds: _selected.toList(),
-          invoiceNumber: invoiceController.text.trim(),
+          invoiceNumber: invoiceNumber,
           invoiceDate: invoiceDate,
         );
+        if (!mounted) return;
         setState(() => _selected.clear());
         await _loadAll();
         if (mounted) {

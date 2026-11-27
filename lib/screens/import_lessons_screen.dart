@@ -41,6 +41,7 @@ class _ImportLessonsScreenState extends State<ImportLessonsScreen> {
   Future<void> _loadContracts() async {
     try {
       final contracts = await _service.getContracts();
+      if (!mounted) return;
       setState(() {
         _contracts = contracts;
       });
@@ -283,10 +284,9 @@ class _ImportLessonsScreenState extends State<ImportLessonsScreen> {
                                   ),
                                   const SizedBox(height: 8),
                                   // Dropdown Contratto
-                                  // ignore: deprecated_member_use
                                   DropdownButtonFormField<String>(
-                                    initialValue:
-                                        contractId, // Usiamo 'value' ignorando il lint oppure initialValue
+                                    key: ValueKey('contract_${index}_$contractId'),
+                                    initialValue: contractId,
                                     isExpanded: true,
                                     decoration: InputDecoration(
                                       contentPadding:

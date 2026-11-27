@@ -227,10 +227,12 @@ class _LessonsScreenState extends State<LessonsScreen> {
             ),
           );
         }
-        setState(() {
-          _isSelectionMode = false;
-          _selectedLessonIds.clear();
-        });
+        if (mounted) {
+          setState(() {
+            _isSelectionMode = false;
+            _selectedLessonIds.clear();
+          });
+        }
         await _applyFilters();
       } catch (e) {
         if (mounted) {
@@ -239,7 +241,7 @@ class _LessonsScreenState extends State<LessonsScreen> {
           );
         }
       } finally {
-        setState(() => _isLoading = false);
+        if (mounted) setState(() => _isLoading = false);
       }
     }
   }
@@ -271,10 +273,12 @@ class _LessonsScreenState extends State<LessonsScreen> {
       setState(() => _isLoading = true);
       try {
         await _service.deleteLessonsBatch(_selectedLessonIds.toList());
-        setState(() {
-          _isSelectionMode = false;
-          _selectedLessonIds.clear();
-        });
+        if (mounted) {
+          setState(() {
+            _isSelectionMode = false;
+            _selectedLessonIds.clear();
+          });
+        }
         await _applyFilters();
       } catch (e) {
         if (mounted) {
@@ -283,7 +287,7 @@ class _LessonsScreenState extends State<LessonsScreen> {
           );
         }
       } finally {
-        setState(() => _isLoading = false);
+        if (mounted) setState(() => _isLoading = false);
       }
     }
   }
@@ -437,7 +441,10 @@ class _LessonsScreenState extends State<LessonsScreen> {
       child: Column(
         children: [
           DropdownButtonFormField<String?>(
-            initialValue: _selectedContract?.id,
+            key: ValueKey(_selectedContract?.id),
+            initialValue: _contracts.any((c) => c.id == _selectedContract?.id)
+                ? _selectedContract?.id
+                : null,
             isExpanded: true,
             decoration: InputDecoration(
               labelText: 'Contratto',
@@ -779,10 +786,19 @@ class _LessonsScreenState extends State<LessonsScreen> {
   // --- Metodi Helper cancellati o ridotti per brevità in questa risposta ---
 
   Future<void> _deleteLesson(Lesson lesson) async {
-    final confirm = await _confirmDeleteLesson(lesson);
-    if (confirm == true) {
+    setState(() {
+      _lessons.removeWhere((l) => l.id == lesson.id);
+    });
+    try {
       await _service.deleteLesson(lesson.id);
-      _applyFilters();
+      await _applyFilters();
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Errore eliminazione: $e'), backgroundColor: Colors.red),
+        );
+        await _applyFilters();
+      }
     }
   }
 
@@ -791,7 +807,7 @@ class _LessonsScreenState extends State<LessonsScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Elimina Lezione'),
-        content: Text('Eliminare "${lesson.summary}"?'),
+        content: Text('Eliminare "${lesson.summary ?? 'Lezione'}"?'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
@@ -824,19 +840,30 @@ class _LessonsScreenState extends State<LessonsScreen> {
   }
 
   Future<void> _pickAndImportIcs() async {
-    final file = await FilePicker.pickFile(type: FileType.any);
-    if (file != null) {
-      final bytes = await file.readAsBytes();
-      final content = utf8.decode(bytes);
-      final parsed = IcsParser.parse(content);
+    try {
+      final file = await FilePicker.pickFile(type: FileType.any);
+      if (file != null) {
+        final bytes = await file.readAsBytes();
+        final content = utf8.decode(bytes, allowMalformed: true);
+        final parsed = IcsParser.parse(content);
+        if (mounted) {
+          final imported = await Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => ImportLessonsScreen(parsedLessons: parsed),
+            ),
+          );
+          if (imported == true) _loadAll();
+        }
+      }
+    } catch (e) {
       if (mounted) {
-        final imported = await Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (_) => ImportLessonsScreen(parsedLessons: parsed),
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Errore durante l\'importazione .ics: $e'),
+            backgroundColor: Colors.red,
           ),
         );
-        if (imported == true) _loadAll();
       }
     }
   }

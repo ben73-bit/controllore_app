@@ -28,6 +28,7 @@ class _ContractsScreenState extends State<ContractsScreen> {
     setState(() => _isLoading = true);
     try {
       final contracts = await _supabaseService.getContracts();
+      if (!mounted) return;
       setState(() {
         _contracts = contracts;
       });
@@ -38,7 +39,7 @@ class _ContractsScreenState extends State<ContractsScreen> {
         );
       }
     } finally {
-      setState(() => _isLoading = false);
+      if (mounted) setState(() => _isLoading = false);
     }
   }
 
@@ -80,6 +81,9 @@ class _ContractsScreenState extends State<ContractsScreen> {
   }
 
   Future<void> _deleteContract(Contract contract) async {
+    setState(() {
+      _contracts.removeWhere((c) => c.id == contract.id);
+    });
     try {
       await _supabaseService.deleteContract(contract.id!);
       if (mounted) {

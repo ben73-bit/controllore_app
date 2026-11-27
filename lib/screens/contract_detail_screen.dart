@@ -47,6 +47,7 @@ class _ContractDetailScreenState extends State<ContractDetailScreen> {
         }
         amount += l.amount ?? 0;
       }
+      if (!mounted) return;
       setState(() {
         _lessons = lessons;
         _totalHours = hours;
@@ -93,24 +94,23 @@ class _ContractDetailScreenState extends State<ContractDetailScreen> {
   }
 
   Future<void> _deleteLesson(Lesson lesson) async {
+    setState(() {
+      _lessons.removeWhere((l) => l.id == lesson.id);
+      _totalHours = 0;
+      _totalAmount = 0;
+      for (final l in _lessons) {
+        final parts = l.duration.split(':');
+        if (parts.length >= 2) {
+          _totalHours +=
+              (int.tryParse(parts[0]) ?? 0) +
+              (int.tryParse(parts[1]) ?? 0) / 60.0;
+        }
+        _totalAmount += l.amount ?? 0;
+      }
+    });
     try {
       await _supabaseService.deleteLesson(lesson.id);
       if (mounted) {
-        setState(() {
-          _lessons.removeWhere((l) => l.id == lesson.id);
-          // Ricalcola totali
-          _totalHours = 0;
-          _totalAmount = 0;
-          for (final l in _lessons) {
-            final parts = l.duration.split(':');
-            if (parts.length >= 2) {
-              _totalHours +=
-                  (int.tryParse(parts[0]) ?? 0) +
-                  (int.tryParse(parts[1]) ?? 0) / 60.0;
-            }
-            _totalAmount += l.amount ?? 0;
-          }
-        });
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Lezione eliminata.'),

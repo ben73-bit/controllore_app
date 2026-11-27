@@ -30,13 +30,25 @@ class Contract {
   factory Contract.fromJson(Map<String, dynamic> json) {
     return Contract(
       id: json['id'] as String?,
-      companyName: json['company_name'] ?? json['Company'],
-      contractNumber: json['contract_number'] ?? json['ContractNumber'],
-      hourlyRate: (json['hourly_rate'] ?? json['HourlyRate'] as num).toDouble(),
-      totalHoursLimit: json['total_hours_limit'] != null ? (json['total_hours_limit'] as num).toDouble() : (json['TotalHours'] != null ? (json['TotalHours'] as num).toDouble() : null),
-      billedHours: json['billed_hours'] != null ? (json['billed_hours'] as num).toDouble() : (json['BilledHours'] != null ? (json['BilledHours'] as num).toDouble() : null),
+      companyName: (json['company_name'] ?? json['Company'] ?? '').toString(),
+      contractNumber:
+          (json['contract_number'] ?? json['ContractNumber'])?.toString(),
+      hourlyRate:
+          ((json['hourly_rate'] ?? json['HourlyRate'] ?? 0) as num).toDouble(),
+      totalHoursLimit: json['total_hours_limit'] != null
+          ? (json['total_hours_limit'] as num).toDouble()
+          : (json['TotalHours'] != null
+                ? (json['TotalHours'] as num).toDouble()
+                : null),
+      billedHours: json['billed_hours'] != null
+          ? (json['billed_hours'] as num).toDouble()
+          : (json['BilledHours'] != null
+                ? (json['BilledHours'] as num).toDouble()
+                : null),
       startDate: DateTime.parse(json['start_date'] ?? json['StartDate']),
-      endDate: (json['end_date'] ?? json['EndDate']) != null ? DateTime.parse(json['end_date'] ?? json['EndDate']) : null,
+      endDate: (json['end_date'] ?? json['EndDate']) != null
+          ? DateTime.parse(json['end_date'] ?? json['EndDate'])
+          : null,
     );
   }
 

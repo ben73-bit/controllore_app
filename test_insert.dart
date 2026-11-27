@@ -1,10 +1,13 @@
+// ignore_for_file: avoid_print
+import 'package:flutter/widgets.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:uuid/uuid.dart';
 
-import 'lib/models/lesson.dart';
-import 'lib/models/contract.dart';
+import 'package:controllore_app/models/lesson.dart';
+import 'package:controllore_app/models/contract.dart';
 
 Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
   print('Inizializzazione Supabase...');
   await Supabase.initialize(
     url: 'https://vwytuyexzbxkrncllyec.supabase.co',

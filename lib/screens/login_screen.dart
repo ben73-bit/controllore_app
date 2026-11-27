@@ -72,13 +72,17 @@ class _LoginScreenState extends State<LoginScreen> {
         );
       }
     } on AuthException catch (e) {
-      setState(() {
-        _errorMessage = _translateAuthError(e.message);
-      });
+      if (mounted) {
+        setState(() {
+          _errorMessage = _translateAuthError(e.message);
+        });
+      }
     } catch (e) {
-      setState(() {
-        _errorMessage = 'Si è verificato un errore inatteso: $e';
-      });
+      if (mounted) {
+        setState(() {
+          _errorMessage = 'Si è verificato un errore inatteso: $e';
+        });
+      }
     } finally {
       if (mounted) {
         setState(() {

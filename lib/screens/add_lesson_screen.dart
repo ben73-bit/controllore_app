@@ -66,9 +66,19 @@ class _AddLessonScreenState extends State<AddLessonScreen> {
     }
   }
 
+  @override
+  void dispose() {
+    _summaryController.dispose();
+    _descriptionController.dispose();
+    _hoursController.dispose();
+    _minutesController.dispose();
+    super.dispose();
+  }
+
   Future<void> _loadContracts() async {
     try {
       final contracts = await _supabaseService.getContracts();
+      if (!mounted) return;
       setState(() {
         _contracts = contracts;
         if (_isEditing) {
@@ -169,9 +179,9 @@ class _AddLessonScreenState extends State<AddLessonScreen> {
         excludeId: _isEditing ? widget.lesson!.id : null,
       );
       if (overlapping) {
+        if (!mounted) return;
         setState(() => _isSaving = false);
-        if (mounted) {
-          showDialog<void>(
+        showDialog<void>(
             context: context,
             builder: (ctx) => AlertDialog(
               icon: const Icon(
@@ -192,7 +202,6 @@ class _AddLessonScreenState extends State<AddLessonScreen> {
               ],
             ),
           );
-        }
         return;
       }
       // ─────────────────────────────────────────────────────────────────────
@@ -438,8 +447,12 @@ class _AddLessonScreenState extends State<AddLessonScreen> {
                         prefixIcon: Icon(Icons.schedule),
                       ),
                       keyboardType: TextInputType.number,
-                      validator: (val) =>
-                          val == null || val.isEmpty ? 'Req' : null,
+                      validator: (val) {
+                        if (val == null || val.isEmpty) return 'Req';
+                        final parsed = int.tryParse(val);
+                        if (parsed == null || parsed < 0) return 'Valore non valido';
+                        return null;
+                      },
                     ),
                   ),
                   const SizedBox(width: 16),
@@ -451,8 +464,14 @@ class _AddLessonScreenState extends State<AddLessonScreen> {
                         border: OutlineInputBorder(),
                       ),
                       keyboardType: TextInputType.number,
-                      validator: (val) =>
-                          val == null || val.isEmpty ? 'Req' : null,
+                      validator: (val) {
+                        if (val == null || val.isEmpty) return 'Req';
+                        final parsed = int.tryParse(val);
+                        if (parsed == null || parsed < 0 || parsed >= 60) {
+                          return '0-59';
+                        }
+                        return null;
+                      },
                     ),
                   ),
                 ],
