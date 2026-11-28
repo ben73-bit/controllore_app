@@ -331,6 +331,7 @@ class _AddLessonScreenState extends State<AddLessonScreen> {
                   ),
                 ),
               DropdownButtonFormField<Contract>(
+                isExpanded: true,
                 decoration: const InputDecoration(
                   labelText: 'Seleziona Contratto',
                   border: OutlineInputBorder(),
@@ -343,6 +344,7 @@ class _AddLessonScreenState extends State<AddLessonScreen> {
                         value: c,
                         child: Text(
                           c.displayName,
+                          maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
@@ -407,7 +409,11 @@ class _AddLessonScreenState extends State<AddLessonScreen> {
                                         Icons.history,
                                         size: 20,
                                       ),
-                                      title: Text(option),
+                                      title: Text(
+                                        option,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
                                       onTap: () => onSelected(option),
                                     );
                                   },

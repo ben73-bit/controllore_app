@@ -6,6 +6,7 @@ import '../services/migration_service.dart';
 import '../models/lesson.dart';
 import '../theme/app_theme.dart';
 import '../widgets/responsive_layout.dart';
+import '../widgets/user_avatar.dart';
 import 'add_lesson_screen.dart';
 import 'contracts_screen.dart';
 import 'lessons_screen.dart';
@@ -443,17 +444,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   padding: const EdgeInsets.all(8.0),
                   child: Column(
                     children: [
-                      CircleAvatar(
-                        radius: 24,
-                        backgroundColor: colorScheme.primary.withValues(
-                          alpha: 0.1,
-                        ),
-                        child: Icon(
-                          Icons.person,
-                          color: colorScheme.primary,
-                          size: 28,
-                        ),
-                      ),
+                      const UserAvatar(radius: 24, iconSize: 28),
                       const SizedBox(height: 8),
                       Text(
                         _userName,
@@ -622,17 +613,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       ),
                     ),
                     PopupMenuButton<String>(
-                      icon: CircleAvatar(
-                        radius: 18,
-                        backgroundColor: colorScheme.primary.withValues(
-                          alpha: 0.1,
-                        ),
-                        child: Icon(
-                          Icons.person,
-                          color: colorScheme.primary,
-                          size: 18,
-                        ),
-                      ),
+                      icon: const UserAvatar(radius: 18, iconSize: 18),
                       tooltip: 'Account',
                       onSelected: (value) async {
                         if (value == 'profile') {
@@ -767,13 +748,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     MaterialPageRoute(builder: (_) => const ProfileScreen()),
                   ).then((_) => setState(() {}));
                 },
-                child: CircleAvatar(
+                child: UserAvatar(
+                  radius: 36,
+                  iconSize: 36,
                   backgroundColor: colorScheme.primary,
-                  child: Icon(
-                    Icons.person,
-                    color: colorScheme.onPrimary,
-                    size: 36,
-                  ),
+                  iconColor: colorScheme.onPrimary,
                 ),
               ),
               accountName: Text(
@@ -973,15 +952,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 ),
                 const SizedBox(width: 4),
                 PopupMenuButton<String>(
-                  icon: CircleAvatar(
-                    radius: 18,
-                    backgroundColor: colorScheme.primary.withValues(alpha: 0.1),
-                    child: Icon(
-                      Icons.person,
-                      color: colorScheme.primary,
-                      size: 18,
-                    ),
-                  ),
+                  icon: const UserAvatar(radius: 18, iconSize: 18),
                   tooltip: 'Account',
                   onSelected: (value) async {
                     if (value == 'profile') {

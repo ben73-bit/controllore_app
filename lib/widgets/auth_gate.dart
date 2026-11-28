@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../screens/dashboard_screen.dart';
 import '../screens/login_screen.dart';
+import '../services/app_preferences.dart';
 import '../services/supabase_service.dart';
 
 class AuthGate extends StatelessWidget {
@@ -23,6 +24,10 @@ class AuthGate extends StatelessWidget {
 
         final session =
             snapshot.data?.session ?? supabaseService.currentSession;
+
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          AppPreferences.instance.loadAvatarForUser(session?.user.id);
+        });
 
         if (session != null) {
           return const DashboardScreen();

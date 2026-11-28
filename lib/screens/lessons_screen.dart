@@ -463,8 +463,14 @@ class _LessonsScreenState extends State<LessonsScreen> {
                 child: Text('Tutti i contratti'),
               ),
               ..._contracts.map(
-                (c) =>
-                    DropdownMenuItem(value: c.id, child: Text(c.displayName)),
+                (c) => DropdownMenuItem(
+                  value: c.id,
+                  child: Text(
+                    c.displayName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
               ),
             ],
             onChanged: (id) {

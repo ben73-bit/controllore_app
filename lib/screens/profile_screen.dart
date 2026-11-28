@@ -1,7 +1,12 @@
+import 'dart:typed_data';
+
+import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../services/app_preferences.dart';
 import '../services/supabase_service.dart';
 import '../widgets/responsive_layout.dart';
+import '../widgets/user_avatar.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -19,6 +24,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   late final TextEditingController _emailController;
 
   bool _isLoading = false;
+  bool _isUpdatingAvatar = false;
   String? _successMessage;
   String? _errorMessage;
 
@@ -57,6 +63,73 @@ class _ProfileScreenState extends State<ProfileScreen> {
     _lastNameController.dispose();
     _emailController.dispose();
     super.dispose();
+  }
+
+  Future<void> _pickProfileImage() async {
+    final userId = _supabaseService.currentUser?.id;
+    if (userId == null) return;
+
+    try {
+      final picked = await FilePicker.pickFile(type: FileType.image);
+      if (picked == null) return;
+
+      if (mounted) setState(() => _isUpdatingAvatar = true);
+
+      final bytes = await picked.readAsBytes();
+      await AppPreferences.instance.setAvatarBytes(bytes, userId: userId);
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: const Text('Immagine del profilo aggiornata!'),
+            backgroundColor: Colors.green.shade700,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Errore durante il caricamento dell\'immagine: $e'),
+            backgroundColor: Colors.red.shade700,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isUpdatingAvatar = false);
+    }
+  }
+
+  Future<void> _removeProfileImage() async {
+    final userId = _supabaseService.currentUser?.id;
+    if (userId == null) return;
+
+    setState(() => _isUpdatingAvatar = true);
+    try {
+      await AppPreferences.instance.clearAvatar(userId: userId);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Immagine del profilo rimossa.'),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Errore durante la rimozione: $e'),
+            backgroundColor: Colors.red.shade700,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isUpdatingAvatar = false);
+    }
   }
 
   Future<void> _saveProfile() async {
@@ -163,21 +236,96 @@ class _ProfileScreenState extends State<ProfileScreen> {
               children: [
                 const SizedBox(height: 12),
 
-                // Avatar con iniziale
-                CircleAvatar(
-                  radius: 46,
-                  backgroundColor: colorScheme.primary.withValues(alpha: 0.12),
-                  child: Text(
-                    currentFullName.isNotEmpty
-                        ? currentFullName[0].toUpperCase()
-                        : 'U',
-                    style: textTheme.headlineLarge?.copyWith(
-                      fontWeight: FontWeight.bold,
-                      color: colorScheme.primary,
+                // Avatar interattivo (immagine profilo o icona generica)
+                Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    GestureDetector(
+                      onTap: _isUpdatingAvatar ? null : _pickProfileImage,
+                      child: const UserAvatar(radius: 52, iconSize: 52),
                     ),
-                  ),
+                    if (_isUpdatingAvatar)
+                      Container(
+                        width: 104,
+                        height: 104,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: Colors.black.withValues(alpha: 0.45),
+                        ),
+                        child: const Center(
+                          child: CircularProgressIndicator(
+                            color: Colors.white,
+                            strokeWidth: 2.5,
+                          ),
+                        ),
+                      ),
+                    Positioned(
+                      bottom: 0,
+                      right: 0,
+                      child: Material(
+                        color: colorScheme.primary,
+                        shape: const CircleBorder(),
+                        elevation: 2,
+                        child: InkWell(
+                          customBorder: const CircleBorder(),
+                          onTap: _isUpdatingAvatar ? null : _pickProfileImage,
+                          child: Padding(
+                            padding: const EdgeInsets.all(8),
+                            child: Icon(
+                              Icons.camera_alt_rounded,
+                              size: 18,
+                              color: colorScheme.onPrimary,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 8),
+
+                // Pulsanti gestione foto profilo
+                ValueListenableBuilder<Uint8List?>(
+                  valueListenable: AppPreferences.instance.avatarBytesNotifier,
+                  builder: (context, avatarBytes, _) {
+                    final hasAvatar =
+                        avatarBytes != null && avatarBytes.isNotEmpty;
+                    return Wrap(
+                      spacing: 8,
+                      alignment: WrapAlignment.center,
+                      children: [
+                        TextButton.icon(
+                          onPressed: _isUpdatingAvatar
+                              ? null
+                              : _pickProfileImage,
+                          icon: const Icon(
+                            Icons.photo_library_outlined,
+                            size: 18,
+                          ),
+                          label: Text(
+                            hasAvatar ? 'Cambia foto' : 'Aggiungi foto',
+                          ),
+                        ),
+                        if (hasAvatar)
+                          TextButton.icon(
+                            onPressed: _isUpdatingAvatar
+                                ? null
+                                : _removeProfileImage,
+                            icon: Icon(
+                              Icons.delete_outline,
+                              size: 18,
+                              color: colorScheme.error,
+                            ),
+                            label: Text(
+                              'Rimuovi',
+                              style: TextStyle(color: colorScheme.error),
+                            ),
+                          ),
+                      ],
+                    );
+                  },
+                ),
+                const SizedBox(height: 8),
 
                 Text(
                   currentFullName,
@@ -193,6 +341,71 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     color: colorScheme.onSurface.withValues(alpha: 0.6),
                   ),
                   textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 28),
+
+                // Sezione Aspetto Interfaccia (Tema Light / Dark / Sistema)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    'ASPETTO INTERFACCIA',
+                    style: textTheme.labelSmall?.copyWith(
+                      letterSpacing: 1.2,
+                      fontWeight: FontWeight.bold,
+                      color: colorScheme.primary,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                ValueListenableBuilder<ThemeMode>(
+                  valueListenable: AppPreferences.instance.themeModeNotifier,
+                  builder: (context, currentMode, _) {
+                    return SizedBox(
+                      width: double.infinity,
+                      child: SegmentedButton<ThemeMode>(
+                        segments: const [
+                          ButtonSegment<ThemeMode>(
+                            value: ThemeMode.light,
+                            label: Text(
+                              'Light',
+                              maxLines: 1,
+                              softWrap: false,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            icon: Icon(Icons.light_mode_rounded, size: 18),
+                          ),
+                          ButtonSegment<ThemeMode>(
+                            value: ThemeMode.dark,
+                            label: Text(
+                              'Dark',
+                              maxLines: 1,
+                              softWrap: false,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            icon: Icon(Icons.dark_mode_rounded, size: 18),
+                          ),
+                          ButtonSegment<ThemeMode>(
+                            value: ThemeMode.system,
+                            label: Text(
+                              'Sistema',
+                              maxLines: 1,
+                              softWrap: false,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            icon: Icon(Icons.brightness_auto_rounded, size: 18),
+                          ),
+                        ],
+                        selected: {currentMode},
+                        onSelectionChanged: (selection) {
+                          if (selection.isNotEmpty) {
+                            AppPreferences.instance.setThemeMode(
+                              selection.first,
+                            );
+                          }
+                        },
+                      ),
+                    );
+                  },
                 ),
                 const SizedBox(height: 28),
 
