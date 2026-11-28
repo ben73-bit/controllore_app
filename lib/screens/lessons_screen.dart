@@ -1,5 +1,5 @@
 import 'dart:convert';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 import 'package:file_picker/file_picker.dart';
 import '../models/contract.dart';
@@ -795,7 +795,10 @@ class _LessonsScreenState extends State<LessonsScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Errore eliminazione: $e'), backgroundColor: Colors.red),
+          SnackBar(
+            content: Text('Errore eliminazione: $e'),
+            backgroundColor: Colors.red,
+          ),
         );
         await _applyFilters();
       }
@@ -876,8 +879,10 @@ class _LessonsScreenState extends State<LessonsScreen> {
           child: ConstrainedBox(
             constraints: BoxConstraints(minHeight: constraints.maxHeight),
             child: Center(
-              child:
-                  Text('Nessuna lezione trovata.', style: textTheme.bodyLarge),
+              child: Text(
+                'Nessuna lezione trovata.',
+                style: textTheme.bodyLarge,
+              ),
             ),
           ),
         );

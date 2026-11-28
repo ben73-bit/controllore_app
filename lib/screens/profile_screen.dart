@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../services/supabase_service.dart';
 import '../widgets/responsive_layout.dart';
@@ -33,7 +33,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
     // Se non sono presenti first_name e last_name separati, proviamo a estrarli da full_name o name
     if (firstName.isEmpty && lastName.isEmpty) {
-      final fullName = (metadata['full_name'] as String?) ?? (metadata['name'] as String?) ?? '';
+      final fullName =
+          (metadata['full_name'] as String?) ??
+          (metadata['name'] as String?) ??
+          '';
       if (fullName.isNotEmpty) {
         final parts = fullName.trim().split(' ');
         firstName = parts.first;
@@ -78,7 +81,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
           : (newFirstName.isNotEmpty ? newFirstName : newLastName);
 
       final userAttributes = UserAttributes(
-        email: (newEmail.isNotEmpty && newEmail != user?.email) ? newEmail : null,
+        email: (newEmail.isNotEmpty && newEmail != user?.email)
+            ? newEmail
+            : null,
         data: {
           'first_name': newFirstName,
           'last_name': newLastName,
@@ -86,11 +91,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
         },
       );
 
-      final response = await Supabase.instance.client.auth.updateUser(userAttributes);
+      final response = await Supabase.instance.client.auth.updateUser(
+        userAttributes,
+      );
 
       if (mounted) {
         String msg = 'Profilo aggiornato con successo!';
-        if (newEmail.isNotEmpty && newEmail != user?.email && response.user?.newEmail != null) {
+        if (newEmail.isNotEmpty &&
+            newEmail != user?.email &&
+            response.user?.newEmail != null) {
           msg += '\nÈ stata inviata un\'email di conferma al nuovo indirizzo.';
         }
 
@@ -126,7 +135,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final user = _supabaseService.currentUser;
 
     final metadata = user?.userMetadata ?? {};
-    final currentFullName = (metadata['full_name'] as String?) ??
+    final currentFullName =
+        (metadata['full_name'] as String?) ??
         (metadata['name'] as String?) ??
         user?.email ??
         'Utente';
@@ -211,7 +221,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           child: Text(
                             _successMessage!,
                             style: TextStyle(
-                              color: Theme.of(context).brightness ==
+                              color:
+                                  Theme.of(context).brightness ==
                                       Brightness.dark
                                   ? Colors.green.shade200
                                   : Colors.green.shade900,
@@ -334,7 +345,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           )
                         : const Icon(Icons.save_outlined),
                     label: Text(
-                      _isLoading ? 'SALVATAGGIO IN CORSO...' : 'SALVA MODIFICHE',
+                      _isLoading
+                          ? 'SALVATAGGIO IN CORSO...'
+                          : 'SALVA MODIFICHE',
                       style: const TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.bold,

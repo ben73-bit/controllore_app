@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 import '../models/contract.dart';
 import '../services/supabase_service.dart';
@@ -47,14 +47,20 @@ class _ContractsScreenState extends State<ContractsScreen> {
     return showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        icon: const Icon(Icons.warning_amber_rounded, color: Colors.red, size: 40),
+        icon: const Icon(
+          Icons.warning_amber_rounded,
+          color: Colors.red,
+          size: 40,
+        ),
         title: const Text('Elimina Contratto'),
         content: RichText(
           textAlign: TextAlign.center,
           text: TextSpan(
             style: Theme.of(context).textTheme.bodyMedium,
             children: [
-              const TextSpan(text: 'Sei sicuro di voler eliminare il contratto con '),
+              const TextSpan(
+                text: 'Sei sicuro di voler eliminare il contratto con ',
+              ),
               TextSpan(
                 text: contract.companyName,
                 style: const TextStyle(fontWeight: FontWeight.bold),
@@ -122,7 +128,8 @@ class _ContractsScreenState extends State<ContractsScreen> {
               onRefresh: _loadContracts,
               child: LayoutBuilder(
                 builder: (context, constraints) {
-                  final isDesktop = constraints.maxWidth >=
+                  final isDesktop =
+                      constraints.maxWidth >=
                       ResponsiveLayout.kDesktopBreakpoint;
 
                   if (isDesktop) {
@@ -132,11 +139,11 @@ class _ContractsScreenState extends State<ContractsScreen> {
                         physics: const AlwaysScrollableScrollPhysics(),
                         gridDelegate:
                             const SliverGridDelegateWithMaxCrossAxisExtent(
-                          maxCrossAxisExtent: 580,
-                          mainAxisExtent: 245,
-                          crossAxisSpacing: 20,
-                          mainAxisSpacing: 20,
-                        ),
+                              maxCrossAxisExtent: 580,
+                              mainAxisExtent: 245,
+                              crossAxisSpacing: 20,
+                              mainAxisSpacing: 20,
+                            ),
                         itemCount: _contracts.length,
                         itemBuilder: (context, index) {
                           final contract = _contracts[index];
@@ -173,12 +180,19 @@ class _ContractsScreenState extends State<ContractsScreen> {
                           child: const Column(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              Icon(Icons.delete_outline,
-                                  color: Colors.white, size: 28),
+                              Icon(
+                                Icons.delete_outline,
+                                color: Colors.white,
+                                size: 28,
+                              ),
                               SizedBox(height: 4),
-                              Text('Elimina',
-                                  style: TextStyle(
-                                      color: Colors.white, fontSize: 12)),
+                              Text(
+                                'Elimina',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 12,
+                                ),
+                              ),
                             ],
                           ),
                         ),
@@ -263,171 +277,186 @@ class _ContractsScreenState extends State<ContractsScreen> {
               offset: const Offset(0, 5),
             ),
           ],
-          border: Border.all(color: colorScheme.primary.withValues(alpha: 0.05)),
+          border: Border.all(
+            color: colorScheme.primary.withValues(alpha: 0.05),
+          ),
         ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Header Card: Azienda, Status e pulsante Modifica
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Expanded(
-                child: Text(
-                  contract.companyName,
-                  style: textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-              // Pulsante Modifica
-              InkWell(
-                borderRadius: BorderRadius.circular(20),
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => AddContractScreen(contract: contract),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Header Card: Azienda, Status e pulsante Modifica
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Expanded(
+                  child: Text(
+                    contract.companyName,
+                    style: textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.bold,
                     ),
-                  ).then((updated) {
-                    if (updated == true) _loadContracts();
-                  });
-                },
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                  decoration: BoxDecoration(
-                    color: colorScheme.primary.withValues(alpha: 0.08),
-                    borderRadius: BorderRadius.circular(20),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.edit_outlined, size: 14, color: colorScheme.primary),
-                      const SizedBox(width: 4),
-                      Text(
-                        'Modifica',
-                        style: textTheme.labelSmall?.copyWith(
+                ),
+                // Pulsante Modifica
+                InkWell(
+                  borderRadius: BorderRadius.circular(20),
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) =>
+                            AddContractScreen(contract: contract),
+                      ),
+                    ).then((updated) {
+                      if (updated == true) _loadContracts();
+                    });
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      color: colorScheme.primary.withValues(alpha: 0.08),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.edit_outlined,
+                          size: 14,
                           color: colorScheme.primary,
-                          fontWeight: FontWeight.bold,
                         ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 4),
-          if (contract.contractNumber != null)
-            Text(
-              'Rif: ${contract.contractNumber}',
-              style: textTheme.bodySmall?.copyWith(
-                color: colorScheme.onSurface.withValues(alpha: 0.5),
-              ),
-            ),
-
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 16),
-            child: Divider(height: 1),
-          ),
-
-          // Dettagli Tariffe e Date
-          Row(
-            children: [
-              Expanded(
-                child: _buildDetailItem(
-                  Icons.payments_outlined,
-                  'Tariffa',
-                  '${formatCurrency.format(contract.hourlyRate)}/h',
-                  textTheme,
-                  colorScheme,
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: _buildDetailItem(
-                  Icons.calendar_today_outlined,
-                  'Inizio',
-                  formatDate.format(contract.startDate),
-                  textTheme,
-                  colorScheme,
-                ),
-              ),
-            ],
-          ),
-
-          const SizedBox(height: 20),
-
-          // Progress Bar Ore
-          if (contract.totalHoursLimit != null &&
-              contract.totalHoursLimit! > 0) ...[
-            Builder(builder: (context) {
-              final billed = contract.billedHours ?? 0.0;
-              final limit = contract.totalHoursLimit!;
-              final billedStr = billed.toStringAsFixed(
-                  billed.truncateToDouble() == billed ? 0 : 1);
-              final limitStr = limit.toStringAsFixed(
-                  limit.truncateToDouble() == limit ? 0 : 1);
-              final percent = (progress * 100).toInt();
-
-              return Column(
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Expanded(
-                        child: Text(
-                          'Ore Fatturate: $billedStr / $limitStr h',
-                          style: textTheme.bodySmall?.copyWith(
-                            fontWeight: FontWeight.w600,
+                        const SizedBox(width: 4),
+                        Text(
+                          'Modifica',
+                          style: textTheme.labelSmall?.copyWith(
+                            color: colorScheme.primary,
+                            fontWeight: FontWeight.bold,
                           ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
                         ),
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        '$percent%',
-                        style: textTheme.bodySmall?.copyWith(
-                          color: progress >= 1.0
-                              ? Colors.green.shade700
-                              : colorScheme.primary,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(10),
-                    child: LinearProgressIndicator(
-                      value: progress,
-                      minHeight: 8,
-                      backgroundColor:
-                          colorScheme.primary.withValues(alpha: 0.1),
-                      valueColor: AlwaysStoppedAnimation<Color>(
-                        progress >= 1.0
-                            ? Colors.green.shade600
-                            : colorScheme.primary,
-                      ),
+                      ],
                     ),
                   ),
-                ],
-              );
-            }),
-          ] else ...[
-            Text(
-              'Nessun limite ore impostato.',
-              style: textTheme.bodySmall?.copyWith(
-                color: colorScheme.onSurface.withValues(alpha: 0.5),
-              ),
+                ),
+              ],
             ),
+            const SizedBox(height: 4),
+            if (contract.contractNumber != null)
+              Text(
+                'Rif: ${contract.contractNumber}',
+                style: textTheme.bodySmall?.copyWith(
+                  color: colorScheme.onSurface.withValues(alpha: 0.5),
+                ),
+              ),
+
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 16),
+              child: Divider(height: 1),
+            ),
+
+            // Dettagli Tariffe e Date
+            Row(
+              children: [
+                Expanded(
+                  child: _buildDetailItem(
+                    Icons.payments_outlined,
+                    'Tariffa',
+                    '${formatCurrency.format(contract.hourlyRate)}/h',
+                    textTheme,
+                    colorScheme,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: _buildDetailItem(
+                    Icons.calendar_today_outlined,
+                    'Inizio',
+                    formatDate.format(contract.startDate),
+                    textTheme,
+                    colorScheme,
+                  ),
+                ),
+              ],
+            ),
+
+            const SizedBox(height: 20),
+
+            // Progress Bar Ore
+            if (contract.totalHoursLimit != null &&
+                contract.totalHoursLimit! > 0) ...[
+              Builder(
+                builder: (context) {
+                  final billed = contract.billedHours ?? 0.0;
+                  final limit = contract.totalHoursLimit!;
+                  final billedStr = billed.toStringAsFixed(
+                    billed.truncateToDouble() == billed ? 0 : 1,
+                  );
+                  final limitStr = limit.toStringAsFixed(
+                    limit.truncateToDouble() == limit ? 0 : 1,
+                  );
+                  final percent = (progress * 100).toInt();
+
+                  return Column(
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Expanded(
+                            child: Text(
+                              'Ore Fatturate: $billedStr / $limitStr h',
+                              style: textTheme.bodySmall?.copyWith(
+                                fontWeight: FontWeight.w600,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            '$percent%',
+                            style: textTheme.bodySmall?.copyWith(
+                              color: progress >= 1.0
+                                  ? Colors.green.shade700
+                                  : colorScheme.primary,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(10),
+                        child: LinearProgressIndicator(
+                          value: progress,
+                          minHeight: 8,
+                          backgroundColor: colorScheme.primary.withValues(
+                            alpha: 0.1,
+                          ),
+                          valueColor: AlwaysStoppedAnimation<Color>(
+                            progress >= 1.0
+                                ? Colors.green.shade600
+                                : colorScheme.primary,
+                          ),
+                        ),
+                      ),
+                    ],
+                  );
+                },
+              ),
+            ] else ...[
+              Text(
+                'Nessun limite ore impostato.',
+                style: textTheme.bodySmall?.copyWith(
+                  color: colorScheme.onSurface.withValues(alpha: 0.5),
+                ),
+              ),
+            ],
           ],
-        ],
-      ),
-    ), // chiude Container
+        ),
+      ), // chiude Container
     ); // chiude InkWell
   }
 

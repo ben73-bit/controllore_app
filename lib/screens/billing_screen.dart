@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import '../models/lesson.dart';
@@ -76,8 +76,9 @@ class _BillingScreenState extends State<BillingScreen>
           lessons.isNotEmpty && lessons.every((l) => l.isPaid == true);
 
       if (_billedSelectedContract != null) {
-        final hasContract =
-            lessons.any((l) => l.contractId == _billedSelectedContract!.id);
+        final hasContract = lessons.any(
+          (l) => l.contractId == _billedSelectedContract!.id,
+        );
         if (!hasContract) continue;
       }
 
@@ -103,8 +104,11 @@ class _BillingScreenState extends State<BillingScreen>
 
   void _nextUnbilledMonth() {
     if (_unbilledSelectedMonth == null) return;
-    final next =
-        DateTime(_unbilledSelectedMonth!.year, _unbilledSelectedMonth!.month + 1, 1);
+    final next = DateTime(
+      _unbilledSelectedMonth!.year,
+      _unbilledSelectedMonth!.month + 1,
+      1,
+    );
     final now = DateTime.now();
     if (next.isAfter(DateTime(now.year, now.month, 1))) return;
     setState(() => _unbilledSelectedMonth = next);
@@ -117,8 +121,11 @@ class _BillingScreenState extends State<BillingScreen>
 
   void _nextBilledMonth() {
     if (_billedSelectedMonth == null) return;
-    final next =
-        DateTime(_billedSelectedMonth!.year, _billedSelectedMonth!.month + 1, 1);
+    final next = DateTime(
+      _billedSelectedMonth!.year,
+      _billedSelectedMonth!.month + 1,
+      1,
+    );
     final now = DateTime.now();
     if (next.isAfter(DateTime(now.year, now.month, 1))) return;
     setState(() => _billedSelectedMonth = next);
@@ -200,14 +207,19 @@ class _BillingScreenState extends State<BillingScreen>
     final header = 'Fattura N° $invoiceNum';
     final separator = '─' * header.length;
 
-    final lines = lessons.map((l) {
-      final data = '${dateFmt.format(l.startDateTime)} ${timeFmt.format(l.startDateTime)}';
-      final durata = l.duration.length >= 5 ? l.duration.substring(0, 5) : l.duration; // HH:mm
-      final descrizione = (l.summary?.isNotEmpty == true)
-          ? l.summary!
-          : (l.description?.isNotEmpty == true ? l.description! : '—');
-      return 'Data: $data  -  Durata: $durata  -  Descrizione: $descrizione';
-    }).join('\n');
+    final lines = lessons
+        .map((l) {
+          final data =
+              '${dateFmt.format(l.startDateTime)} ${timeFmt.format(l.startDateTime)}';
+          final durata = l.duration.length >= 5
+              ? l.duration.substring(0, 5)
+              : l.duration; // HH:mm
+          final descrizione = (l.summary?.isNotEmpty == true)
+              ? l.summary!
+              : (l.description?.isNotEmpty == true ? l.description! : '—');
+          return 'Data: $data  -  Durata: $durata  -  Descrizione: $descrizione';
+        })
+        .join('\n');
 
     final text = '$header\n$separator\n$lines';
 
@@ -243,7 +255,9 @@ class _BillingScreenState extends State<BillingScreen>
   }
 
   Future<void> _toggleInvoicePaymentStatus(
-      List<Lesson> lessons, bool isCurrentlyPaid) async {
+    List<Lesson> lessons,
+    bool isCurrentlyPaid,
+  ) async {
     final lessonIds = lessons.map((l) => l.id).toList();
     final newStatus = !isCurrentlyPaid;
 
@@ -286,46 +300,52 @@ class _BillingScreenState extends State<BillingScreen>
         builder: (ctx, setDialogState) => AlertDialog(
           title: const Text('Crea Fattura'),
           content: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: ResponsiveLayout.kMaxFormWidth),
+            constraints: const BoxConstraints(
+              maxWidth: ResponsiveLayout.kMaxFormWidth,
+            ),
             child: SingleChildScrollView(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                Text(
-                  '${_selected.length} lezioni selezionate',
-                  style: Theme.of(ctx).textTheme.bodySmall?.copyWith(
-                        color: Theme.of(ctx).colorScheme.primary,
-                        fontWeight: FontWeight.bold,
-                      ),
-                ),
-                const SizedBox(height: 16),
-                TextField(
-                  controller: invoiceController,
-                  decoration: const InputDecoration(
-                    labelText: 'Numero Fattura *',
-                    border: OutlineInputBorder(),
-                    prefixIcon: Icon(Icons.receipt_long),
+                  Text(
+                    '${_selected.length} lezioni selezionate',
+                    style: Theme.of(ctx).textTheme.bodySmall?.copyWith(
+                      color: Theme.of(ctx).colorScheme.primary,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
-                  autofocus: true,
-                ),
-                const SizedBox(height: 16),
-                OutlinedButton.icon(
-                  onPressed: () async {
-                    final picked = await showDatePicker(
-                      context: ctx,
-                      initialDate: invoiceDate,
-                      firstDate: DateTime(2000),
-                      lastDate: DateTime(2101),
-                    );
-                    if (picked != null) setDialogState(() => invoiceDate = picked);
-                  },
-                  icon: const Icon(Icons.calendar_today, size: 18),
-                  label: Text('Data fattura: ${DateFormat('dd/MM/yyyy').format(invoiceDate)}'),
-                ),
-              ],
+                  const SizedBox(height: 16),
+                  TextField(
+                    controller: invoiceController,
+                    decoration: const InputDecoration(
+                      labelText: 'Numero Fattura *',
+                      border: OutlineInputBorder(),
+                      prefixIcon: Icon(Icons.receipt_long),
+                    ),
+                    autofocus: true,
+                  ),
+                  const SizedBox(height: 16),
+                  OutlinedButton.icon(
+                    onPressed: () async {
+                      final picked = await showDatePicker(
+                        context: ctx,
+                        initialDate: invoiceDate,
+                        firstDate: DateTime(2000),
+                        lastDate: DateTime(2101),
+                      );
+                      if (picked != null) {
+                        setDialogState(() => invoiceDate = picked);
+                      }
+                    },
+                    icon: const Icon(Icons.calendar_today, size: 18),
+                    label: Text(
+                      'Data fattura: ${DateFormat('dd/MM/yyyy').format(invoiceDate)}',
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
-        ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),
@@ -402,7 +422,9 @@ class _BillingScreenState extends State<BillingScreen>
         await _loadAll();
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Lezione spostata in "Da Fatturare".')),
+            const SnackBar(
+              content: Text('Lezione spostata in "Da Fatturare".'),
+            ),
           );
         }
       } catch (e) {
@@ -421,9 +443,17 @@ class _BillingScreenState extends State<BillingScreen>
     final textTheme = Theme.of(context).textTheme;
 
     // Totale selezionato
-    final selectedLessons = _unbilled.where((l) => _selected.contains(l.id)).toList();
-    final selectedHours = selectedLessons.fold(0.0, (s, l) => s + _lessonHours(l));
-    final selectedAmount = selectedLessons.fold(0.0, (s, l) => s + (l.amount ?? 0));
+    final selectedLessons = _unbilled
+        .where((l) => _selected.contains(l.id))
+        .toList();
+    final selectedHours = selectedLessons.fold(
+      0.0,
+      (s, l) => s + _lessonHours(l),
+    );
+    final selectedAmount = selectedLessons.fold(
+      0.0,
+      (s, l) => s + (l.amount ?? 0),
+    );
 
     return Scaffold(
       appBar: AppBar(
@@ -443,7 +473,10 @@ class _BillingScreenState extends State<BillingScreen>
                     if (_unbilled.isNotEmpty) ...[
                       const SizedBox(width: 6),
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 2,
+                        ),
                         decoration: BoxDecoration(
                           color: Colors.orange.shade600,
                           borderRadius: BorderRadius.circular(10),
@@ -451,7 +484,10 @@ class _BillingScreenState extends State<BillingScreen>
                         child: Text(
                           '${_unbilled.length}',
                           style: const TextStyle(
-                              color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold),
+                            color: Colors.white,
+                            fontSize: 11,
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
                       ),
                     ],
@@ -459,15 +495,22 @@ class _BillingScreenState extends State<BillingScreen>
                 ),
               ),
             ),
-            const Tab(icon: Icon(Icons.receipt_long, size: 18), text: 'Fatture'),
+            const Tab(
+              icon: Icon(Icons.receipt_long, size: 18),
+              text: 'Fatture',
+            ),
           ],
         ),
       ),
       body: TabBarView(
         controller: _tabController,
         children: [
-          ResponsiveLayout.constrainedWidth(_buildUnbilledTab(colorScheme, textTheme)),
-          ResponsiveLayout.constrainedWidth(_buildBilledTab(colorScheme, textTheme)),
+          ResponsiveLayout.constrainedWidth(
+            _buildUnbilledTab(colorScheme, textTheme),
+          ),
+          ResponsiveLayout.constrainedWidth(
+            _buildBilledTab(colorScheme, textTheme),
+          ),
         ],
       ),
       // FAB visibile solo nella tab "Da Fatturare" con qualcosa di selezionato
@@ -502,7 +545,8 @@ class _BillingScreenState extends State<BillingScreen>
 
   Widget _buildUnbilledFilterBar(ColorScheme colorScheme, TextTheme textTheme) {
     final now = DateTime.now();
-    final isCurrentMonth = _unbilledSelectedMonth != null &&
+    final isCurrentMonth =
+        _unbilledSelectedMonth != null &&
         _unbilledSelectedMonth!.year == now.year &&
         _unbilledSelectedMonth!.month == now.month;
     final hasActiveFilters =
@@ -569,8 +613,10 @@ class _BillingScreenState extends State<BillingScreen>
                           visualDensity: VisualDensity.compact,
                         ),
                         Text(
-                          DateFormat('MMMM yyyy', 'it_IT')
-                              .format(_unbilledSelectedMonth!),
+                          DateFormat(
+                            'MMMM yyyy',
+                            'it_IT',
+                          ).format(_unbilledSelectedMonth!),
                           style: textTheme.titleSmall?.copyWith(
                             fontWeight: FontWeight.bold,
                           ),
@@ -585,8 +631,11 @@ class _BillingScreenState extends State<BillingScreen>
                           label: const Text('Scegli mese corrente'),
                           onPressed: () {
                             setState(
-                              () => _unbilledSelectedMonth =
-                                  DateTime(now.year, now.month, 1),
+                              () => _unbilledSelectedMonth = DateTime(
+                                now.year,
+                                now.month,
+                                1,
+                              ),
                             );
                           },
                         ),
@@ -614,7 +663,9 @@ class _BillingScreenState extends State<BillingScreen>
   }
 
   Widget _buildUnbilledTab(ColorScheme colorScheme, TextTheme textTheme) {
-    if (_loadingUnbilled) return const Center(child: CircularProgressIndicator());
+    if (_loadingUnbilled) {
+      return const Center(child: CircularProgressIndicator());
+    }
     if (_unbilled.isEmpty) {
       return Center(
         child: Padding(
@@ -622,8 +673,11 @@ class _BillingScreenState extends State<BillingScreen>
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(Icons.check_circle_outline,
-                  size: 64, color: Colors.green.withValues(alpha: 0.4)),
+              Icon(
+                Icons.check_circle_outline,
+                size: 64,
+                color: Colors.green.withValues(alpha: 0.4),
+              ),
               const SizedBox(height: 16),
               Text(
                 'Nessuna lezione da fatturare!\nSei in regola.',
@@ -639,7 +693,8 @@ class _BillingScreenState extends State<BillingScreen>
     }
 
     final filteredList = _filteredUnbilled;
-    final allSelected = filteredList.isNotEmpty &&
+    final allSelected =
+        filteredList.isNotEmpty &&
         filteredList.every((l) => _selected.contains(l.id));
 
     return Column(
@@ -658,8 +713,8 @@ class _BillingScreenState extends State<BillingScreen>
                 value: allSelected
                     ? true
                     : filteredList.any((l) => _selected.contains(l.id))
-                        ? null
-                        : false,
+                    ? null
+                    : false,
                 tristate: true,
                 onChanged: filteredList.isEmpty
                     ? null
@@ -688,9 +743,11 @@ class _BillingScreenState extends State<BillingScreen>
                 FittedBox(
                   fit: BoxFit.scaleDown,
                   child: Text(
-                    currency.format(filteredList
-                        .where((l) => _selected.contains(l.id))
-                        .fold(0.0, (s, l) => s + (l.amount ?? 0))),
+                    currency.format(
+                      filteredList
+                          .where((l) => _selected.contains(l.id))
+                          .fold(0.0, (s, l) => s + (l.amount ?? 0)),
+                    ),
                     style: textTheme.titleSmall?.copyWith(
                       color: Colors.green.shade600,
                       fontWeight: FontWeight.bold,
@@ -712,9 +769,11 @@ class _BillingScreenState extends State<BillingScreen>
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Icon(Icons.filter_list_off,
-                            size: 48,
-                            color: colorScheme.onSurface.withValues(alpha: 0.3)),
+                        Icon(
+                          Icons.filter_list_off,
+                          size: 48,
+                          color: colorScheme.onSurface.withValues(alpha: 0.3),
+                        ),
                         const SizedBox(height: 12),
                         Text(
                           'Nessuna lezione corrisponde ai filtri selezionati.',
@@ -745,7 +804,10 @@ class _BillingScreenState extends State<BillingScreen>
                     itemCount: filteredList.length,
                     separatorBuilder: (_, _) => const SizedBox(height: 8),
                     itemBuilder: (_, i) => _buildUnbilledTile(
-                        filteredList[i], colorScheme, textTheme),
+                      filteredList[i],
+                      colorScheme,
+                      textTheme,
+                    ),
                   ),
                 ),
         ),
@@ -754,7 +816,10 @@ class _BillingScreenState extends State<BillingScreen>
   }
 
   Widget _buildUnbilledTile(
-      Lesson lesson, ColorScheme colorScheme, TextTheme textTheme) {
+    Lesson lesson,
+    ColorScheme colorScheme,
+    TextTheme textTheme,
+  ) {
     final isSelected = _selected.contains(lesson.id);
     return GestureDetector(
       onTap: () {
@@ -815,9 +880,10 @@ class _BillingScreenState extends State<BillingScreen>
                     ),
                   ),
                   Text(
-                    DateFormat('MMM', 'it_IT')
-                        .format(lesson.startDateTime)
-                        .toUpperCase(),
+                    DateFormat(
+                      'MMM',
+                      'it_IT',
+                    ).format(lesson.startDateTime).toUpperCase(),
                     style: textTheme.labelSmall?.copyWith(
                       color: colorScheme.primary,
                       fontSize: 9,
@@ -833,8 +899,9 @@ class _BillingScreenState extends State<BillingScreen>
                 children: [
                   Text(
                     lesson.summary ?? 'Lezione',
-                    style:
-                        textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
+                    style: textTheme.bodyMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -870,10 +937,12 @@ class _BillingScreenState extends State<BillingScreen>
 
   Widget _buildBilledFilterBar(ColorScheme colorScheme, TextTheme textTheme) {
     final now = DateTime.now();
-    final isCurrentMonth = _billedSelectedMonth != null &&
+    final isCurrentMonth =
+        _billedSelectedMonth != null &&
         _billedSelectedMonth!.year == now.year &&
         _billedSelectedMonth!.month == now.month;
-    final hasActiveFilters = _billedSelectedContract != null ||
+    final hasActiveFilters =
+        _billedSelectedContract != null ||
         _billedSelectedMonth != null ||
         _billedPaymentFilter != 'ALL';
 
@@ -938,8 +1007,10 @@ class _BillingScreenState extends State<BillingScreen>
                           visualDensity: VisualDensity.compact,
                         ),
                         Text(
-                          DateFormat('MMMM yyyy', 'it_IT')
-                              .format(_billedSelectedMonth!),
+                          DateFormat(
+                            'MMMM yyyy',
+                            'it_IT',
+                          ).format(_billedSelectedMonth!),
                           style: textTheme.titleSmall?.copyWith(
                             fontWeight: FontWeight.bold,
                           ),
@@ -954,8 +1025,11 @@ class _BillingScreenState extends State<BillingScreen>
                           label: const Text('Scegli mese corrente'),
                           onPressed: () {
                             setState(
-                              () => _billedSelectedMonth =
-                                  DateTime(now.year, now.month, 1),
+                              () => _billedSelectedMonth = DateTime(
+                                now.year,
+                                now.month,
+                                1,
+                              ),
                             );
                           },
                         ),
@@ -978,8 +1052,8 @@ class _BillingScreenState extends State<BillingScreen>
                         labelStyle: TextStyle(
                           color: _billedPaymentFilter == 'PAID'
                               ? (Theme.of(context).brightness == Brightness.dark
-                                  ? Colors.green.shade300
-                                  : Colors.green.shade800)
+                                    ? Colors.green.shade300
+                                    : Colors.green.shade800)
                               : null,
                           fontWeight: _billedPaymentFilter == 'PAID'
                               ? FontWeight.bold
@@ -999,8 +1073,8 @@ class _BillingScreenState extends State<BillingScreen>
                         labelStyle: TextStyle(
                           color: _billedPaymentFilter == 'UNPAID'
                               ? (Theme.of(context).brightness == Brightness.dark
-                                  ? Colors.amber.shade300
-                                  : Colors.amber.shade900)
+                                    ? Colors.amber.shade300
+                                    : Colors.amber.shade900)
                               : null,
                           fontWeight: _billedPaymentFilter == 'UNPAID'
                               ? FontWeight.bold
@@ -1045,9 +1119,11 @@ class _BillingScreenState extends State<BillingScreen>
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(Icons.receipt_long_outlined,
-                  size: 64,
-                  color: colorScheme.onSurface.withValues(alpha: 0.15)),
+              Icon(
+                Icons.receipt_long_outlined,
+                size: 64,
+                color: colorScheme.onSurface.withValues(alpha: 0.15),
+              ),
               const SizedBox(height: 16),
               Text(
                 'Nessuna fattura ancora emessa.',
@@ -1083,8 +1159,9 @@ class _BillingScreenState extends State<BillingScreen>
             children: [
               Text(
                 '${grouped.length} ${grouped.length == 1 ? "fattura" : "fatture"}',
-                style:
-                    textTheme.labelMedium?.copyWith(fontWeight: FontWeight.bold),
+                style: textTheme.labelMedium?.copyWith(
+                  fontWeight: FontWeight.bold,
+                ),
               ),
               const SizedBox(width: 16),
               Text(
@@ -1116,9 +1193,11 @@ class _BillingScreenState extends State<BillingScreen>
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Icon(Icons.receipt_long_outlined,
-                            size: 48,
-                            color: colorScheme.onSurface.withValues(alpha: 0.3)),
+                        Icon(
+                          Icons.receipt_long_outlined,
+                          size: 48,
+                          color: colorScheme.onSurface.withValues(alpha: 0.3),
+                        ),
                         const SizedBox(height: 12),
                         Text(
                           'Nessuna fattura corrisponde ai filtri selezionati.',
@@ -1151,15 +1230,19 @@ class _BillingScreenState extends State<BillingScreen>
                     itemBuilder: (_, i) {
                       final invoiceNum = grouped.keys.elementAt(i);
                       final lessons = grouped[invoiceNum]!;
-                      final totalAmount =
-                          lessons.fold(0.0, (s, l) => s + (l.amount ?? 0));
-                      final totalHours =
-                          lessons.fold(0.0, (s, l) => s + _lessonHours(l));
+                      final totalAmount = lessons.fold(
+                        0.0,
+                        (s, l) => s + (l.amount ?? 0),
+                      );
+                      final totalHours = lessons.fold(
+                        0.0,
+                        (s, l) => s + _lessonHours(l),
+                      );
                       final invoiceDate = lessons.first.invoiceDate;
-                      final isPaid = lessons.isNotEmpty &&
+                      final isPaid =
+                          lessons.isNotEmpty &&
                           lessons.every((l) => l.isPaid == true);
-                      final isExpanded =
-                          _expandedInvoices.contains(invoiceNum);
+                      final isExpanded = _expandedInvoices.contains(invoiceNum);
 
                       return _InvoiceCard(
                         key: ValueKey(invoiceNum),
@@ -1197,9 +1280,8 @@ class _BillingScreenState extends State<BillingScreen>
         ),
       ],
     );
+  }
 }
-}
-
 
 // ---------------------------------------------------------------------------
 // Widget separato per la card fattura con animazione di espansione
@@ -1278,8 +1360,10 @@ class _InvoiceCard extends StatelessWidget {
             InkWell(
               onTap: onToggleExpand,
               child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 12,
+                ),
                 decoration: BoxDecoration(
                   color: isPaid
                       ? Colors.green.withValues(alpha: 0.07)
@@ -1330,16 +1414,20 @@ class _InvoiceCard extends StatelessWidget {
                                 Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    Icon(Icons.calendar_today_rounded,
-                                        size: 11,
-                                        color: colorScheme.onSurface
-                                            .withValues(alpha: 0.4)),
+                                    Icon(
+                                      Icons.calendar_today_rounded,
+                                      size: 11,
+                                      color: colorScheme.onSurface.withValues(
+                                        alpha: 0.4,
+                                      ),
+                                    ),
                                     const SizedBox(width: 3),
                                     Text(
                                       dateFormat.format(invoiceDate!),
                                       style: textTheme.bodySmall?.copyWith(
-                                        color: colorScheme.onSurface
-                                            .withValues(alpha: 0.5),
+                                        color: colorScheme.onSurface.withValues(
+                                          alpha: 0.5,
+                                        ),
                                       ),
                                     ),
                                   ],
@@ -1347,16 +1435,20 @@ class _InvoiceCard extends StatelessWidget {
                               Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  Icon(Icons.school_rounded,
-                                      size: 11,
-                                      color: colorScheme.onSurface
-                                          .withValues(alpha: 0.4)),
+                                  Icon(
+                                    Icons.school_rounded,
+                                    size: 11,
+                                    color: colorScheme.onSurface.withValues(
+                                      alpha: 0.4,
+                                    ),
+                                  ),
                                   const SizedBox(width: 3),
                                   Text(
                                     '${lessons.length} lez · ${totalHours.toStringAsFixed(1)} h',
                                     style: textTheme.bodySmall?.copyWith(
-                                      color: colorScheme.onSurface
-                                          .withValues(alpha: 0.5),
+                                      color: colorScheme.onSurface.withValues(
+                                        alpha: 0.5,
+                                      ),
                                     ),
                                   ),
                                 ],
@@ -1388,15 +1480,17 @@ class _InvoiceCard extends StatelessWidget {
                         const SizedBox(height: 4),
                         Container(
                           padding: const EdgeInsets.symmetric(
-                              horizontal: 8, vertical: 2),
+                            horizontal: 8,
+                            vertical: 2,
+                          ),
                           decoration: BoxDecoration(
                             color: isPaid
                                 ? (isDark
-                                    ? Colors.green.withValues(alpha: 0.2)
-                                    : Colors.green.shade100)
+                                      ? Colors.green.withValues(alpha: 0.2)
+                                      : Colors.green.shade100)
                                 : (isDark
-                                    ? Colors.amber.withValues(alpha: 0.2)
-                                    : Colors.amber.shade100),
+                                      ? Colors.amber.withValues(alpha: 0.2)
+                                      : Colors.amber.shade100),
                             borderRadius: BorderRadius.circular(10),
                             border: Border.all(
                               color: isPaid
@@ -1412,11 +1506,11 @@ class _InvoiceCard extends StatelessWidget {
                               fontWeight: FontWeight.bold,
                               color: isPaid
                                   ? (isDark
-                                      ? Colors.green.shade300
-                                      : Colors.green.shade800)
+                                        ? Colors.green.shade300
+                                        : Colors.green.shade800)
                                   : (isDark
-                                      ? Colors.amber.shade300
-                                      : Colors.amber.shade900),
+                                        ? Colors.amber.shade300
+                                        : Colors.amber.shade900),
                             ),
                           ),
                         ),
@@ -1431,8 +1525,7 @@ class _InvoiceCard extends StatelessWidget {
                       turns: isExpanded ? 0.5 : 0.0,
                       child: Icon(
                         Icons.keyboard_arrow_down_rounded,
-                        color:
-                            colorScheme.onSurface.withValues(alpha: 0.4),
+                        color: colorScheme.onSurface.withValues(alpha: 0.4),
                       ),
                     ),
                   ],
@@ -1449,13 +1542,16 @@ class _InvoiceCard extends StatelessWidget {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Divider(
-                            height: 1,
-                            color: colorScheme.outline.withValues(alpha: 0.15)),
+                          height: 1,
+                          color: colorScheme.outline.withValues(alpha: 0.15),
+                        ),
 
                         // Azioni: Copia + Pagamento
                         Padding(
                           padding: const EdgeInsets.symmetric(
-                              horizontal: 16, vertical: 10),
+                            horizontal: 16,
+                            vertical: 10,
+                          ),
                           child: Wrap(
                             spacing: 8,
                             runSpacing: 8,
@@ -1468,7 +1564,9 @@ class _InvoiceCard extends StatelessWidget {
                                 borderRadius: BorderRadius.circular(8),
                                 child: Container(
                                   padding: const EdgeInsets.symmetric(
-                                      horizontal: 12, vertical: 6),
+                                    horizontal: 12,
+                                    vertical: 6,
+                                  ),
                                   decoration: BoxDecoration(
                                     color: Colors.teal.withValues(alpha: 0.08),
                                     borderRadius: BorderRadius.circular(8),
@@ -1505,7 +1603,9 @@ class _InvoiceCard extends StatelessWidget {
                                 borderRadius: BorderRadius.circular(8),
                                 child: Container(
                                   padding: const EdgeInsets.symmetric(
-                                      horizontal: 12, vertical: 6),
+                                    horizontal: 12,
+                                    vertical: 6,
+                                  ),
                                   decoration: BoxDecoration(
                                     color: isPaid
                                         ? Colors.grey.withValues(alpha: 0.1)
@@ -1514,11 +1614,11 @@ class _InvoiceCard extends StatelessWidget {
                                     border: Border.all(
                                       color: isPaid
                                           ? (isDark
-                                              ? Colors.grey.shade600
-                                              : Colors.grey.shade400)
+                                                ? Colors.grey.shade600
+                                                : Colors.grey.shade400)
                                           : (isDark
-                                              ? Colors.green.shade400
-                                              : Colors.green.shade600),
+                                                ? Colors.green.shade400
+                                                : Colors.green.shade600),
                                       width: 0.8,
                                     ),
                                   ),
@@ -1532,11 +1632,11 @@ class _InvoiceCard extends StatelessWidget {
                                         size: 15,
                                         color: isPaid
                                             ? (isDark
-                                                ? Colors.grey.shade300
-                                                : Colors.grey.shade700)
+                                                  ? Colors.grey.shade300
+                                                  : Colors.grey.shade700)
                                             : (isDark
-                                                ? Colors.green.shade300
-                                                : Colors.green.shade700),
+                                                  ? Colors.green.shade300
+                                                  : Colors.green.shade700),
                                       ),
                                       const SizedBox(width: 6),
                                       Text(
@@ -1548,11 +1648,11 @@ class _InvoiceCard extends StatelessWidget {
                                           fontWeight: FontWeight.bold,
                                           color: isPaid
                                               ? (isDark
-                                                  ? Colors.grey.shade200
-                                                  : Colors.grey.shade800)
+                                                    ? Colors.grey.shade200
+                                                    : Colors.grey.shade800)
                                               : (isDark
-                                                  ? Colors.green.shade300
-                                                  : Colors.green.shade700),
+                                                    ? Colors.green.shade300
+                                                    : Colors.green.shade700),
                                         ),
                                       ),
                                     ],
@@ -1564,8 +1664,9 @@ class _InvoiceCard extends StatelessWidget {
                         ),
 
                         Divider(
-                            height: 1,
-                            color: colorScheme.outline.withValues(alpha: 0.12)),
+                          height: 1,
+                          color: colorScheme.outline.withValues(alpha: 0.12),
+                        ),
 
                         // Lista lezioni
                         ...lessons.asMap().entries.map((e) {
@@ -1574,17 +1675,20 @@ class _InvoiceCard extends StatelessWidget {
                           return Column(
                             children: [
                               ListTile(
-                                contentPadding:
-                                    const EdgeInsets.symmetric(
-                                        horizontal: 16, vertical: 4),
+                                contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 16,
+                                  vertical: 4,
+                                ),
                                 isThreeLine: true,
                                 leading: Container(
                                   width: 40,
-                                  padding:
-                                      const EdgeInsets.symmetric(vertical: 4),
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 4,
+                                  ),
                                   decoration: BoxDecoration(
-                                    color: colorScheme.primary
-                                        .withValues(alpha: 0.08),
+                                    color: colorScheme.primary.withValues(
+                                      alpha: 0.08,
+                                    ),
                                     borderRadius: BorderRadius.circular(8),
                                   ),
                                   child: Column(
@@ -1614,18 +1718,19 @@ class _InvoiceCard extends StatelessWidget {
                                 title: Text(
                                   lesson.summary ?? 'Lezione',
                                   style: textTheme.bodyMedium?.copyWith(
-                                      fontWeight: FontWeight.w600),
+                                    fontWeight: FontWeight.w600,
+                                  ),
                                 ),
                                 subtitle: Column(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.start,
+                                  crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     const SizedBox(height: 2),
                                     Text(
                                       contractName(lesson.contractId),
                                       style: textTheme.bodySmall?.copyWith(
-                                        color: colorScheme.onSurface
-                                            .withValues(alpha: 0.75),
+                                        color: colorScheme.onSurface.withValues(
+                                          alpha: 0.75,
+                                        ),
                                         fontWeight: FontWeight.w500,
                                       ),
                                       maxLines: 1,
@@ -1644,11 +1749,12 @@ class _InvoiceCard extends StatelessWidget {
                                         Expanded(
                                           child: Text(
                                             '${lessonHours(lesson).toStringAsFixed(1)} h (${lesson.duration})',
-                                            style: textTheme.bodySmall?.copyWith(
-                                              color: colorScheme.onSurface
-                                                  .withValues(alpha: 0.6),
-                                              fontWeight: FontWeight.w500,
-                                            ),
+                                            style: textTheme.bodySmall
+                                                ?.copyWith(
+                                                  color: colorScheme.onSurface
+                                                      .withValues(alpha: 0.6),
+                                                  fontWeight: FontWeight.w500,
+                                                ),
                                             maxLines: 1,
                                             overflow: TextOverflow.ellipsis,
                                           ),
@@ -1670,24 +1776,28 @@ class _InvoiceCard extends StatelessWidget {
                                       ),
                                     const SizedBox(width: 4),
                                     IconButton(
-                                      icon: Icon(Icons.undo_rounded,
-                                          size: 18,
-                                          color: colorScheme.onSurface
-                                              .withValues(alpha: 0.35)),
+                                      icon: Icon(
+                                        Icons.undo_rounded,
+                                        size: 18,
+                                        color: colorScheme.onSurface.withValues(
+                                          alpha: 0.35,
+                                        ),
+                                      ),
                                       tooltip: 'Rimuovi da fattura',
                                       visualDensity: VisualDensity.compact,
-                                      onPressed: () =>
-                                          onUnmarkLesson(lesson),
+                                      onPressed: () => onUnmarkLesson(lesson),
                                     ),
                                   ],
                                 ),
                               ),
                               if (!isLast)
                                 Divider(
-                                    height: 1,
-                                    indent: 68,
-                                    color: colorScheme.outline
-                                        .withValues(alpha: 0.08)),
+                                  height: 1,
+                                  indent: 68,
+                                  color: colorScheme.outline.withValues(
+                                    alpha: 0.08,
+                                  ),
+                                ),
                             ],
                           );
                         }),

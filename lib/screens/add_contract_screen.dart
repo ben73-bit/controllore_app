@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 import '../models/contract.dart';
 import '../services/supabase_service.dart';
@@ -103,10 +103,7 @@ class _AddContractScreenState extends State<AddContractScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Errore: $e'),
-            backgroundColor: Colors.red,
-          ),
+          SnackBar(content: Text('Errore: $e'), backgroundColor: Colors.red),
         );
       }
     } finally {
@@ -153,14 +150,16 @@ class _AddContractScreenState extends State<AddContractScreen> {
                           border: OutlineInputBorder(),
                           prefixIcon: Icon(Icons.business),
                         ),
-                        validator: (val) =>
-                            val == null || val.isEmpty ? 'Campo obbligatorio' : null,
+                        validator: (val) => val == null || val.isEmpty
+                            ? 'Campo obbligatorio'
+                            : null,
                       ),
                       const SizedBox(height: 16),
                       TextFormField(
                         controller: _contractNumberController,
                         decoration: const InputDecoration(
-                          labelText: 'Numero / Riferimento Contratto (opzionale)',
+                          labelText:
+                              'Numero / Riferimento Contratto (opzionale)',
                           border: OutlineInputBorder(),
                           prefixIcon: Icon(Icons.tag),
                         ),
@@ -173,8 +172,9 @@ class _AddContractScreenState extends State<AddContractScreen> {
                       const SizedBox(height: 12),
                       TextFormField(
                         controller: _rateController,
-                        keyboardType:
-                            const TextInputType.numberWithOptions(decimal: true),
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true,
+                        ),
                         decoration: const InputDecoration(
                           labelText: 'Tariffa Oraria (€ / ora) *',
                           border: OutlineInputBorder(),
@@ -184,8 +184,9 @@ class _AddContractScreenState extends State<AddContractScreen> {
                           if (val == null || val.isEmpty) {
                             return 'Campo obbligatorio';
                           }
-                          final parsed =
-                              double.tryParse(val.replaceAll(',', '.'));
+                          final parsed = double.tryParse(
+                            val.replaceAll(',', '.'),
+                          );
                           if (parsed == null || parsed <= 0) {
                             return 'Inserisci un importo valido (> 0)';
                           }
@@ -195,8 +196,9 @@ class _AddContractScreenState extends State<AddContractScreen> {
                       const SizedBox(height: 16),
                       TextFormField(
                         controller: _limitController,
-                        keyboardType:
-                            const TextInputType.numberWithOptions(decimal: true),
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true,
+                        ),
                         decoration: const InputDecoration(
                           labelText: 'Monte Ore Totale (opzionale)',
                           border: OutlineInputBorder(),
@@ -204,8 +206,9 @@ class _AddContractScreenState extends State<AddContractScreen> {
                         ),
                         validator: (val) {
                           if (val != null && val.isNotEmpty) {
-                            final parsed =
-                                double.tryParse(val.replaceAll(',', '.'));
+                            final parsed = double.tryParse(
+                              val.replaceAll(',', '.'),
+                            );
                             if (parsed == null || parsed <= 0) {
                               return 'Inserisci un numero di ore valido (> 0)';
                             }
@@ -252,8 +255,7 @@ class _AddContractScreenState extends State<AddContractScreen> {
                           ),
                           if (_endDate != null)
                             IconButton(
-                              icon: Icon(Icons.clear,
-                                  color: colorScheme.error),
+                              icon: Icon(Icons.clear, color: colorScheme.error),
                               tooltip: 'Rimuovi data fine',
                               onPressed: () => setState(() => _endDate = null),
                             ),
@@ -289,10 +291,10 @@ class _AddContractScreenState extends State<AddContractScreen> {
     return Text(
       label.toUpperCase(),
       style: Theme.of(context).textTheme.labelSmall?.copyWith(
-            letterSpacing: 1.2,
-            fontWeight: FontWeight.bold,
-            color: Theme.of(context).colorScheme.primary,
-          ),
+        letterSpacing: 1.2,
+        fontWeight: FontWeight.bold,
+        color: Theme.of(context).colorScheme.primary,
+      ),
     );
   }
 }

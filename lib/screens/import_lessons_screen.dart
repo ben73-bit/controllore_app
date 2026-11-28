@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 import '../models/lesson.dart';
 import '../models/contract.dart';
@@ -285,7 +285,9 @@ class _ImportLessonsScreenState extends State<ImportLessonsScreen> {
                                   const SizedBox(height: 8),
                                   // Dropdown Contratto
                                   DropdownButtonFormField<String>(
-                                    key: ValueKey('contract_${index}_$contractId'),
+                                    key: ValueKey(
+                                      'contract_${index}_$contractId',
+                                    ),
                                     initialValue: contractId,
                                     isExpanded: true,
                                     decoration: InputDecoration(

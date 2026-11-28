@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../models/contract.dart';
 import '../models/lesson.dart';
 import '../services/supabase_service.dart';
@@ -182,26 +182,26 @@ class _AddLessonScreenState extends State<AddLessonScreen> {
         if (!mounted) return;
         setState(() => _isSaving = false);
         showDialog<void>(
-            context: context,
-            builder: (ctx) => AlertDialog(
-              icon: const Icon(
-                Icons.warning_amber_rounded,
-                color: Colors.orange,
-                size: 40,
-              ),
-              title: const Text('Sovrapposizione Oraria'),
-              content: const Text(
-                'Attenzione: esiste già una lezione pianificata in questo '
-                'intervallo orario. Controlla gli orari.',
-              ),
-              actions: [
-                FilledButton(
-                  onPressed: () => Navigator.pop(ctx),
-                  child: const Text('OK'),
-                ),
-              ],
+          context: context,
+          builder: (ctx) => AlertDialog(
+            icon: const Icon(
+              Icons.warning_amber_rounded,
+              color: Colors.orange,
+              size: 40,
             ),
-          );
+            title: const Text('Sovrapposizione Oraria'),
+            content: const Text(
+              'Attenzione: esiste già una lezione pianificata in questo '
+              'intervallo orario. Controlla gli orari.',
+            ),
+            actions: [
+              FilledButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('OK'),
+              ),
+            ],
+          ),
+        );
         return;
       }
       // ─────────────────────────────────────────────────────────────────────
@@ -354,8 +354,9 @@ class _AddLessonScreenState extends State<AddLessonScreen> {
               LayoutBuilder(
                 builder: (context, constraints) {
                   return Autocomplete<String>(
-                    initialValue:
-                        TextEditingValue(text: _summaryController.text),
+                    initialValue: TextEditingValue(
+                      text: _summaryController.text,
+                    ),
                     optionsBuilder: (TextEditingValue textEditingValue) {
                       final query = textEditingValue.text.trim().toLowerCase();
                       if (query.isEmpty) {
@@ -371,65 +372,69 @@ class _AddLessonScreenState extends State<AddLessonScreen> {
                         _activeSummaryController!.text = selection;
                       }
                     },
-                    optionsViewBuilder: (
-                      BuildContext context,
-                      AutocompleteOnSelected<String> onSelected,
-                      Iterable<String> options,
-                    ) {
-                      return Align(
-                        alignment: Alignment.topLeft,
-                        child: Material(
-                          elevation: 4.0,
-                          borderRadius: BorderRadius.circular(8),
-                          child: ConstrainedBox(
-                            constraints: BoxConstraints(
-                              maxHeight: 200,
-                              maxWidth: constraints.maxWidth,
-                            ),
-                            child: ListView.separated(
-                              padding: const EdgeInsets.symmetric(vertical: 4),
-                              shrinkWrap: true,
-                              itemCount: options.length,
-                              separatorBuilder: (_, _) => const Divider(
-                                height: 1,
-                                indent: 16,
-                                endIndent: 16,
-                              ),
-                              itemBuilder: (context, index) {
-                                final option = options.elementAt(index);
-                                return ListTile(
-                                  dense: true,
-                                  leading: const Icon(
-                                    Icons.history,
-                                    size: 20,
+                    optionsViewBuilder:
+                        (
+                          BuildContext context,
+                          AutocompleteOnSelected<String> onSelected,
+                          Iterable<String> options,
+                        ) {
+                          return Align(
+                            alignment: Alignment.topLeft,
+                            child: Material(
+                              elevation: 4.0,
+                              borderRadius: BorderRadius.circular(8),
+                              child: ConstrainedBox(
+                                constraints: BoxConstraints(
+                                  maxHeight: 200,
+                                  maxWidth: constraints.maxWidth,
+                                ),
+                                child: ListView.separated(
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 4,
                                   ),
-                                  title: Text(option),
-                                  onTap: () => onSelected(option),
-                                );
-                              },
+                                  shrinkWrap: true,
+                                  itemCount: options.length,
+                                  separatorBuilder: (_, _) => const Divider(
+                                    height: 1,
+                                    indent: 16,
+                                    endIndent: 16,
+                                  ),
+                                  itemBuilder: (context, index) {
+                                    final option = options.elementAt(index);
+                                    return ListTile(
+                                      dense: true,
+                                      leading: const Icon(
+                                        Icons.history,
+                                        size: 20,
+                                      ),
+                                      title: Text(option),
+                                      onTap: () => onSelected(option),
+                                    );
+                                  },
+                                ),
+                              ),
                             ),
-                          ),
-                        ),
-                      );
-                    },
-                    fieldViewBuilder: (
-                      BuildContext context,
-                      TextEditingController fieldTextEditingController,
-                      FocusNode fieldFocusNode,
-                      VoidCallback onFieldSubmitted,
-                    ) {
-                      _activeSummaryController = fieldTextEditingController;
-                      return TextFormField(
-                        controller: fieldTextEditingController,
-                        focusNode: fieldFocusNode,
-                        decoration: const InputDecoration(
-                          labelText: 'Oggetto (es. Docenza Base)',
-                          border: OutlineInputBorder(),
-                          prefixIcon: Icon(Icons.title),
-                        ),
-                        onFieldSubmitted: (_) => onFieldSubmitted(),
-                      );
-                    },
+                          );
+                        },
+                    fieldViewBuilder:
+                        (
+                          BuildContext context,
+                          TextEditingController fieldTextEditingController,
+                          FocusNode fieldFocusNode,
+                          VoidCallback onFieldSubmitted,
+                        ) {
+                          _activeSummaryController = fieldTextEditingController;
+                          return TextFormField(
+                            controller: fieldTextEditingController,
+                            focusNode: fieldFocusNode,
+                            decoration: const InputDecoration(
+                              labelText: 'Oggetto (es. Docenza Base)',
+                              border: OutlineInputBorder(),
+                              prefixIcon: Icon(Icons.title),
+                            ),
+                            onFieldSubmitted: (_) => onFieldSubmitted(),
+                          );
+                        },
                   );
                 },
               ),
@@ -450,7 +455,9 @@ class _AddLessonScreenState extends State<AddLessonScreen> {
                       validator: (val) {
                         if (val == null || val.isEmpty) return 'Req';
                         final parsed = int.tryParse(val);
-                        if (parsed == null || parsed < 0) return 'Valore non valido';
+                        if (parsed == null || parsed < 0) {
+                          return 'Valore non valido';
+                        }
                         return null;
                       },
                     ),
@@ -499,10 +506,7 @@ class _AddLessonScreenState extends State<AddLessonScreen> {
                       icon: const Icon(Icons.access_time),
                       label: FittedBox(
                         fit: BoxFit.scaleDown,
-                        child: Text(
-                          _startTime.format(context),
-                          maxLines: 1,
-                        ),
+                        child: Text(_startTime.format(context), maxLines: 1),
                       ),
                     ),
                   ),

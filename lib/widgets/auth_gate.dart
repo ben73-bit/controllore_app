@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../screens/dashboard_screen.dart';
 import '../screens/login_screen.dart';
@@ -17,13 +17,12 @@ class AuthGate extends StatelessWidget {
         // Se stiamo ancora in attesa della prima risposta da Supabase
         if (snapshot.connectionState == ConnectionState.waiting) {
           return const Scaffold(
-            body: Center(
-              child: CircularProgressIndicator(),
-            ),
+            body: Center(child: CircularProgressIndicator()),
           );
         }
 
-        final session = snapshot.data?.session ?? supabaseService.currentSession;
+        final session =
+            snapshot.data?.session ?? supabaseService.currentSession;
 
         if (session != null) {
           return const DashboardScreen();

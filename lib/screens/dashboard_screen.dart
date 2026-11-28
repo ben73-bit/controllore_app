@@ -1,5 +1,5 @@
 import 'dart:convert';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 import '../services/supabase_service.dart';
 import '../services/migration_service.dart';
@@ -97,10 +97,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           SnackBar(
             content: Text('Impossibile caricare i dati: $e'),
             behavior: SnackBarBehavior.floating,
-            action: SnackBarAction(
-              label: 'Riprova',
-              onPressed: _loadData,
-            ),
+            action: SnackBarAction(label: 'Riprova', onPressed: _loadData),
           ),
         );
       }
@@ -166,7 +163,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
         builder: (ctx) => PopScope(
           canPop: false,
           child: AlertDialog(
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+            ),
             content: Padding(
               padding: const EdgeInsets.symmetric(vertical: 12),
               child: Row(
@@ -389,15 +388,21 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     children: [
                       CircleAvatar(
                         radius: 24,
-                        backgroundColor: colorScheme.primary.withValues(alpha: 0.1),
-                        child:
-                            Icon(Icons.person, color: colorScheme.primary, size: 28),
+                        backgroundColor: colorScheme.primary.withValues(
+                          alpha: 0.1,
+                        ),
+                        child: Icon(
+                          Icons.person,
+                          color: colorScheme.primary,
+                          size: 28,
+                        ),
                       ),
                       const SizedBox(height: 8),
                       Text(
                         _userName,
-                        style: textTheme.titleSmall
-                            ?.copyWith(fontWeight: FontWeight.bold),
+                        style: textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.bold,
+                        ),
                         overflow: TextOverflow.ellipsis,
                         textAlign: TextAlign.center,
                       ),
@@ -426,12 +431,17 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     borderRadius: BorderRadius.circular(8),
                     child: Padding(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 16, vertical: 10),
+                        horizontal: 16,
+                        vertical: 10,
+                      ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(Icons.file_upload_outlined,
-                              color: Colors.blue.shade700, size: 20),
+                          Icon(
+                            Icons.file_upload_outlined,
+                            color: Colors.blue.shade700,
+                            size: 20,
+                          ),
                           const SizedBox(width: 12),
                           Text(
                             'Importa JSON',
@@ -451,7 +461,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     borderRadius: BorderRadius.circular(8),
                     child: Padding(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 16, vertical: 10),
+                        horizontal: 16,
+                        vertical: 10,
+                      ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: const [
@@ -501,10 +513,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
           // ── Contenuto principale ─────────────────────
           Expanded(
-            child: IndexedStack(
-              index: _selectedIndex,
-              children: sections,
-            ),
+            child: IndexedStack(index: _selectedIndex, children: sections),
           ),
         ],
       ),
@@ -515,7 +524,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 Navigator.push(
                   context,
                   MaterialPageRoute(
-                      builder: (context) => const AddLessonScreen()),
+                    builder: (context) => const AddLessonScreen(),
+                  ),
                 ).then((added) {
                   if (added == true) _loadData();
                 });
@@ -557,8 +567,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
                             child: Text(
                               _greeting,
                               style: textTheme.bodyLarge?.copyWith(
-                                color:
-                                    colorScheme.onSurface.withValues(alpha: 0.6),
+                                color: colorScheme.onSurface.withValues(
+                                  alpha: 0.6,
+                                ),
                               ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
@@ -566,8 +577,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           ),
                           Text(
                             'Dashboard',
-                            style:
-                                textTheme.displayLarge?.copyWith(fontSize: 30),
+                            style: textTheme.displayLarge?.copyWith(
+                              fontSize: 30,
+                            ),
                           ),
                         ],
                       ),
@@ -575,10 +587,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     PopupMenuButton<String>(
                       icon: CircleAvatar(
                         radius: 18,
-                        backgroundColor:
-                            colorScheme.primary.withValues(alpha: 0.1),
-                        child: Icon(Icons.person,
-                            color: colorScheme.primary, size: 18),
+                        backgroundColor: colorScheme.primary.withValues(
+                          alpha: 0.1,
+                        ),
+                        child: Icon(
+                          Icons.person,
+                          color: colorScheme.primary,
+                          size: 18,
+                        ),
                       ),
                       tooltip: 'Account',
                       onSelected: (value) async {
@@ -586,7 +602,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           Navigator.push(
                             context,
                             MaterialPageRoute(
-                                builder: (_) => const ProfileScreen()),
+                              builder: (_) => const ProfileScreen(),
+                            ),
                           ).then((_) => setState(() {}));
                         } else if (value == 'import') {
                           _importDesktopData();
@@ -603,45 +620,68 @@ class _DashboardScreenState extends State<DashboardScreen> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text('Connesso come:',
-                                    style: textTheme.bodySmall),
-                                Text(_userName,
-                                    style: textTheme.bodyMedium?.copyWith(
-                                        fontWeight: FontWeight.bold)),
-                                Text(userEmail,
-                                    style: textTheme.bodySmall?.copyWith(
-                                        color: colorScheme.onSurface
-                                            .withValues(alpha: 0.6))),
+                                Text(
+                                  'Connesso come:',
+                                  style: textTheme.bodySmall,
+                                ),
+                                Text(
+                                  _userName,
+                                  style: textTheme.bodyMedium?.copyWith(
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                                Text(
+                                  userEmail,
+                                  style: textTheme.bodySmall?.copyWith(
+                                    color: colorScheme.onSurface.withValues(
+                                      alpha: 0.6,
+                                    ),
+                                  ),
+                                ),
                                 const Divider(),
                               ],
                             ),
                           ),
                           const PopupMenuItem<String>(
                             value: 'profile',
-                            child: Row(children: [
-                              Icon(Icons.account_circle_outlined,
-                                  color: Colors.indigo, size: 20),
-                              SizedBox(width: 8),
-                              Text('Il Mio Profilo'),
-                            ]),
+                            child: Row(
+                              children: [
+                                Icon(
+                                  Icons.account_circle_outlined,
+                                  color: Colors.indigo,
+                                  size: 20,
+                                ),
+                                SizedBox(width: 8),
+                                Text('Il Mio Profilo'),
+                              ],
+                            ),
                           ),
                           const PopupMenuItem<String>(
                             value: 'import',
-                            child: Row(children: [
-                              Icon(Icons.file_upload_outlined,
-                                  color: Colors.blue, size: 20),
-                              SizedBox(width: 8),
-                              Text('Importa dati Desktop'),
-                            ]),
+                            child: Row(
+                              children: [
+                                Icon(
+                                  Icons.file_upload_outlined,
+                                  color: Colors.blue,
+                                  size: 20,
+                                ),
+                                SizedBox(width: 8),
+                                Text('Importa dati Desktop'),
+                              ],
+                            ),
                           ),
                           const PopupMenuItem<String>(
                             value: 'logout',
-                            child: Row(children: [
-                              Icon(Icons.logout, color: Colors.red, size: 20),
-                              SizedBox(width: 8),
-                              Text('Esci',
-                                  style: TextStyle(color: Colors.red)),
-                            ]),
+                            child: Row(
+                              children: [
+                                Icon(Icons.logout, color: Colors.red, size: 20),
+                                SizedBox(width: 8),
+                                Text(
+                                  'Esci',
+                                  style: TextStyle(color: Colors.red),
+                                ),
+                              ],
+                            ),
                           ),
                         ];
                       },
@@ -692,7 +732,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 },
                 child: CircleAvatar(
                   backgroundColor: colorScheme.primary,
-                  child: Icon(Icons.person, color: colorScheme.onPrimary, size: 36),
+                  child: Icon(
+                    Icons.person,
+                    color: colorScheme.onPrimary,
+                    size: 36,
+                  ),
                 ),
               ),
               accountName: Text(
@@ -714,7 +758,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
             // Navigazione sezioni
             ListTile(
-              leading: Icon(Icons.account_circle_outlined, color: colorScheme.primary),
+              leading: Icon(
+                Icons.account_circle_outlined,
+                color: colorScheme.primary,
+              ),
               title: const Text('Il Mio Profilo'),
               onTap: () {
                 Navigator.pop(context);
@@ -725,7 +772,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
               },
             ),
             ListTile(
-              leading: Icon(Icons.dashboard_outlined, color: colorScheme.primary),
+              leading: Icon(
+                Icons.dashboard_outlined,
+                color: colorScheme.primary,
+              ),
               title: const Text('Dashboard'),
               onTap: () => Navigator.pop(context),
             ),
@@ -741,7 +791,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
               },
             ),
             ListTile(
-              leading: Icon(Icons.assignment_outlined, color: colorScheme.primary),
+              leading: Icon(
+                Icons.assignment_outlined,
+                color: colorScheme.primary,
+              ),
               title: const Text('I Miei Contratti'),
               onTap: () {
                 Navigator.pop(context);
@@ -754,7 +807,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
               },
             ),
             ListTile(
-              leading: Icon(Icons.receipt_long_outlined, color: colorScheme.primary),
+              leading: Icon(
+                Icons.receipt_long_outlined,
+                color: colorScheme.primary,
+              ),
               title: const Text('Fatturazione'),
               onTap: () {
                 Navigator.pop(context);
@@ -769,7 +825,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
             // Voce Importa dati Desktop
             ListTile(
-              leading: Icon(Icons.file_upload_outlined, color: Colors.blue.shade700),
+              leading: Icon(
+                Icons.file_upload_outlined,
+                color: Colors.blue.shade700,
+              ),
               title: Text(
                 'Importa dati Desktop',
                 style: TextStyle(
@@ -810,7 +869,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
         // Hamburger Menu per aprire il Drawer
         Builder(
           builder: (ctx) => IconButton(
-            icon: Icon(Icons.menu_rounded, color: colorScheme.primary, size: 24),
+            icon: Icon(
+              Icons.menu_rounded,
+              color: colorScheme.primary,
+              size: 24,
+            ),
             onPressed: () => Scaffold.of(ctx).openDrawer(),
             tooltip: 'Menu',
             style: IconButton.styleFrom(
@@ -919,7 +982,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 }
               },
               itemBuilder: (ctx) {
-                final userEmail = _supabaseService.currentUser?.email ?? 'Utente';
+                final userEmail =
+                    _supabaseService.currentUser?.email ?? 'Utente';
                 return [
                   PopupMenuItem<String>(
                     enabled: false,
@@ -954,7 +1018,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     value: 'profile',
                     child: Row(
                       children: [
-                        Icon(Icons.account_circle_outlined, color: Colors.indigo, size: 20),
+                        Icon(
+                          Icons.account_circle_outlined,
+                          color: Colors.indigo,
+                          size: 20,
+                        ),
                         SizedBox(width: 8),
                         Text('Il Mio Profilo'),
                       ],
@@ -964,7 +1032,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     value: 'import',
                     child: Row(
                       children: [
-                        Icon(Icons.file_upload_outlined, color: Colors.blue, size: 20),
+                        Icon(
+                          Icons.file_upload_outlined,
+                          color: Colors.blue,
+                          size: 20,
+                        ),
                         SizedBox(width: 8),
                         Text('Importa dati Desktop'),
                       ],
@@ -1081,7 +1153,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
                               fontWeight: FontWeight.bold,
                               color: _isFiltered
                                   ? colorScheme.onSurface
-                                  : colorScheme.onSurface.withValues(alpha: 0.4),
+                                  : colorScheme.onSurface.withValues(
+                                      alpha: 0.4,
+                                    ),
                             ),
                             textAlign: TextAlign.center,
                             maxLines: 1,

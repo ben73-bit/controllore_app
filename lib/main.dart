@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
@@ -100,10 +100,7 @@ class _ControllOreAppState extends State<ControllOreApp> {
                         textAlign: TextAlign.center,
                       ),
                       const SizedBox(height: 8),
-                      Text(
-                        _supabaseError!,
-                        textAlign: TextAlign.center,
-                      ),
+                      Text(_supabaseError!, textAlign: TextAlign.center),
                       const SizedBox(height: 24),
                       FilledButton.icon(
                         onPressed: _isRetrying ? null : _retryInit,

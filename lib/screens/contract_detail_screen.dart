@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 import '../models/contract.dart';
 import '../models/lesson.dart';
@@ -597,7 +597,9 @@ class _ContractDetailScreenState extends State<ContractDetailScreen> {
                         child: Text(
                           '${timeFormat.format(lesson.startDateTime)} · $durationLabel',
                           style: textTheme.bodySmall?.copyWith(
-                            color: colorScheme.onSurface.withValues(alpha: 0.55),
+                            color: colorScheme.onSurface.withValues(
+                              alpha: 0.55,
+                            ),
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
