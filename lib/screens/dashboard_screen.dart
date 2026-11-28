@@ -55,8 +55,65 @@ class _DashboardScreenState extends State<DashboardScreen> {
     return user?.email ?? 'Utente';
   }
 
-  /// Restituisce il saluto personalizzato 'Ciao [Nome]!'
-  String get _greeting => 'Ciao $_userName!';
+  /// Recupera solo il nome di battesimo dell'utente (senza cognome) per il saluto
+  String get _firstName {
+    final user = _supabaseService.currentUser;
+    final metadata = user?.userMetadata;
+
+    final firstName = metadata?['first_name'] as String?;
+    if (firstName != null && firstName.trim().isNotEmpty) {
+      return firstName.trim();
+    }
+
+    final fullName = metadata?['full_name'] as String?;
+    if (fullName != null && fullName.trim().isNotEmpty) {
+      return fullName.trim().split(RegExp(r'\s+')).first;
+    }
+
+    final name = metadata?['name'] as String?;
+    if (name != null && name.trim().isNotEmpty) {
+      return name.trim().split(RegExp(r'\s+')).first;
+    }
+
+    final email = user?.email;
+    if (email != null && email.trim().isNotEmpty) {
+      return email.trim().split('@').first;
+    }
+
+    return 'Utente';
+  }
+
+  /// Restituisce il widget del saluto personalizzato 'Ciao [Nome]!' ben visibile
+  Widget _buildGreetingTitle(
+    TextTheme textTheme,
+    ColorScheme colorScheme, {
+    required double fontSize,
+  }) {
+    final baseStyle = textTheme.displayLarge?.copyWith(
+      fontSize: fontSize,
+      fontWeight: FontWeight.bold,
+      color: colorScheme.onSurface,
+      height: 1.15,
+    );
+
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: Alignment.centerLeft,
+      child: Text.rich(
+        TextSpan(
+          style: baseStyle,
+          children: [
+            const TextSpan(text: 'Ciao '),
+            TextSpan(
+              text: '$_firstName!',
+              style: TextStyle(color: colorScheme.primary),
+            ),
+          ],
+        ),
+        maxLines: 1,
+      ),
+    );
+  }
 
   @override
   void initState() {
@@ -553,35 +610,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Header desktop: titolo + menu account
+                // Header desktop: saluto utente + menu account
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          FittedBox(
-                            fit: BoxFit.scaleDown,
-                            alignment: Alignment.centerLeft,
-                            child: Text(
-                              _greeting,
-                              style: textTheme.bodyLarge?.copyWith(
-                                color: colorScheme.onSurface.withValues(
-                                  alpha: 0.6,
-                                ),
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                          Text(
-                            'Dashboard',
-                            style: textTheme.displayLarge?.copyWith(
-                              fontSize: 30,
-                            ),
-                          ),
-                        ],
+                      child: _buildGreetingTitle(
+                        textTheme,
+                        colorScheme,
+                        fontSize: 34,
                       ),
                     ),
                     PopupMenuButton<String>(
@@ -863,200 +900,183 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   Widget _buildHeader(TextTheme textTheme, ColorScheme colorScheme) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Hamburger Menu per aprire il Drawer
-        Builder(
-          builder: (ctx) => IconButton(
-            icon: Icon(
-              Icons.menu_rounded,
-              color: colorScheme.primary,
-              size: 24,
-            ),
-            onPressed: () => Scaffold.of(ctx).openDrawer(),
-            tooltip: 'Menu',
-            style: IconButton.styleFrom(
-              backgroundColor: colorScheme.primary.withValues(alpha: 0.1),
-              padding: const EdgeInsets.all(8),
-            ),
-          ),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  _greeting,
-                  style: textTheme.bodyLarge?.copyWith(
-                    color: colorScheme.onSurface.withValues(alpha: 0.6),
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-              const SizedBox(height: 2),
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  'Dashboard',
-                  style: textTheme.displayLarge?.copyWith(fontSize: 26),
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(width: 8),
         Row(
-          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            IconButton(
-              icon: Icon(Icons.receipt_long, color: colorScheme.primary),
-              onPressed: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const BillingScreen()),
-                ).then((_) => _loadData());
-              },
-              tooltip: 'Fatturazione',
-              style: IconButton.styleFrom(
-                backgroundColor: colorScheme.primary.withValues(alpha: 0.1),
-                padding: const EdgeInsets.all(8),
+            // Hamburger Menu per aprire il Drawer
+            Builder(
+              builder: (ctx) => IconButton(
+                icon: Icon(
+                  Icons.menu_rounded,
+                  color: colorScheme.primary,
+                  size: 24,
+                ),
+                onPressed: () => Scaffold.of(ctx).openDrawer(),
+                tooltip: 'Menu',
+                style: IconButton.styleFrom(
+                  backgroundColor: colorScheme.primary.withValues(alpha: 0.1),
+                  padding: const EdgeInsets.all(8),
+                ),
               ),
             ),
-            const SizedBox(width: 4),
-            IconButton(
-              icon: Icon(Icons.list_alt, color: colorScheme.primary),
-              onPressed: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const LessonsScreen()),
-                ).then((_) => _loadData());
-              },
-              tooltip: 'Lista Lezioni',
-              style: IconButton.styleFrom(
-                backgroundColor: colorScheme.primary.withValues(alpha: 0.1),
-                padding: const EdgeInsets.all(8),
-              ),
-            ),
-            const SizedBox(width: 4),
-            IconButton(
-              icon: Icon(Icons.assignment, color: colorScheme.primary),
-              onPressed: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => const ContractsScreen(),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                IconButton(
+                  icon: Icon(Icons.receipt_long, color: colorScheme.primary),
+                  onPressed: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const BillingScreen()),
+                    ).then((_) => _loadData());
+                  },
+                  tooltip: 'Fatturazione',
+                  style: IconButton.styleFrom(
+                    backgroundColor: colorScheme.primary.withValues(alpha: 0.1),
+                    padding: const EdgeInsets.all(8),
                   ),
-                ).then((_) => _loadData());
-              },
-              tooltip: 'Lista Contratti',
-              style: IconButton.styleFrom(
-                backgroundColor: colorScheme.primary.withValues(alpha: 0.1),
-                padding: const EdgeInsets.all(8),
-              ),
-            ),
-            const SizedBox(width: 4),
-            PopupMenuButton<String>(
-              icon: CircleAvatar(
-                radius: 18,
-                backgroundColor: colorScheme.primary.withValues(alpha: 0.1),
-                child: Icon(Icons.person, color: colorScheme.primary, size: 18),
-              ),
-              tooltip: 'Account',
-              onSelected: (value) async {
-                if (value == 'profile') {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => const ProfileScreen()),
-                  ).then((_) => setState(() {}));
-                } else if (value == 'import') {
-                  _importDesktopData();
-                } else if (value == 'logout') {
-                  _confirmLogout();
-                }
-              },
-              itemBuilder: (ctx) {
-                final userEmail =
-                    _supabaseService.currentUser?.email ?? 'Utente';
-                return [
-                  PopupMenuItem<String>(
-                    enabled: false,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Connesso come:',
-                          style: textTheme.bodySmall?.copyWith(
-                            color: colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                        Text(
-                          _userName,
-                          style: textTheme.bodyMedium?.copyWith(
-                            fontWeight: FontWeight.bold,
-                          ),
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        Text(
-                          userEmail,
-                          style: textTheme.bodySmall?.copyWith(
-                            color: colorScheme.onSurfaceVariant,
-                          ),
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        const Divider(),
-                      ],
+                ),
+                const SizedBox(width: 4),
+                IconButton(
+                  icon: Icon(Icons.list_alt, color: colorScheme.primary),
+                  onPressed: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const LessonsScreen()),
+                    ).then((_) => _loadData());
+                  },
+                  tooltip: 'Lista Lezioni',
+                  style: IconButton.styleFrom(
+                    backgroundColor: colorScheme.primary.withValues(alpha: 0.1),
+                    padding: const EdgeInsets.all(8),
+                  ),
+                ),
+                const SizedBox(width: 4),
+                IconButton(
+                  icon: Icon(Icons.assignment, color: colorScheme.primary),
+                  onPressed: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => const ContractsScreen(),
+                      ),
+                    ).then((_) => _loadData());
+                  },
+                  tooltip: 'Lista Contratti',
+                  style: IconButton.styleFrom(
+                    backgroundColor: colorScheme.primary.withValues(alpha: 0.1),
+                    padding: const EdgeInsets.all(8),
+                  ),
+                ),
+                const SizedBox(width: 4),
+                PopupMenuButton<String>(
+                  icon: CircleAvatar(
+                    radius: 18,
+                    backgroundColor: colorScheme.primary.withValues(alpha: 0.1),
+                    child: Icon(
+                      Icons.person,
+                      color: colorScheme.primary,
+                      size: 18,
                     ),
                   ),
-                  const PopupMenuItem<String>(
-                    value: 'profile',
-                    child: Row(
-                      children: [
-                        Icon(
-                          Icons.account_circle_outlined,
-                          color: Colors.indigo,
-                          size: 20,
+                  tooltip: 'Account',
+                  onSelected: (value) async {
+                    if (value == 'profile') {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const ProfileScreen(),
                         ),
-                        SizedBox(width: 8),
-                        Text('Il Mio Profilo'),
-                      ],
-                    ),
-                  ),
-                  const PopupMenuItem<String>(
-                    value: 'import',
-                    child: Row(
-                      children: [
-                        Icon(
-                          Icons.file_upload_outlined,
-                          color: Colors.blue,
-                          size: 20,
+                      ).then((_) => setState(() {}));
+                    } else if (value == 'import') {
+                      _importDesktopData();
+                    } else if (value == 'logout') {
+                      _confirmLogout();
+                    }
+                  },
+                  itemBuilder: (ctx) {
+                    final userEmail =
+                        _supabaseService.currentUser?.email ?? 'Utente';
+                    return [
+                      PopupMenuItem<String>(
+                        enabled: false,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Connesso come:',
+                              style: textTheme.bodySmall?.copyWith(
+                                color: colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                            Text(
+                              _userName,
+                              style: textTheme.bodyMedium?.copyWith(
+                                fontWeight: FontWeight.bold,
+                              ),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            Text(
+                              userEmail,
+                              style: textTheme.bodySmall?.copyWith(
+                                color: colorScheme.onSurfaceVariant,
+                              ),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            const Divider(),
+                          ],
                         ),
-                        SizedBox(width: 8),
-                        Text('Importa dati Desktop'),
-                      ],
-                    ),
-                  ),
-                  const PopupMenuItem<String>(
-                    value: 'logout',
-                    child: Row(
-                      children: [
-                        Icon(Icons.logout, color: Colors.red, size: 20),
-                        SizedBox(width: 8),
-                        Text('Esci', style: TextStyle(color: Colors.red)),
-                      ],
-                    ),
-                  ),
-                ];
-              },
+                      ),
+                      const PopupMenuItem<String>(
+                        value: 'profile',
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.account_circle_outlined,
+                              color: Colors.indigo,
+                              size: 20,
+                            ),
+                            SizedBox(width: 8),
+                            Text('Il Mio Profilo'),
+                          ],
+                        ),
+                      ),
+                      const PopupMenuItem<String>(
+                        value: 'import',
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.file_upload_outlined,
+                              color: Colors.blue,
+                              size: 20,
+                            ),
+                            SizedBox(width: 8),
+                            Text('Importa dati Desktop'),
+                          ],
+                        ),
+                      ),
+                      const PopupMenuItem<String>(
+                        value: 'logout',
+                        child: Row(
+                          children: [
+                            Icon(Icons.logout, color: Colors.red, size: 20),
+                            SizedBox(width: 8),
+                            Text('Esci', style: TextStyle(color: Colors.red)),
+                          ],
+                        ),
+                      ),
+                    ];
+                  },
+                ),
+              ],
             ),
           ],
         ),
+        const SizedBox(height: 16),
+        _buildGreetingTitle(textTheme, colorScheme, fontSize: 30),
       ],
     );
   }
