@@ -61,7 +61,7 @@ class Contract {
       'total_hours_limit': totalHoursLimit,
       'billed_hours': billedHours,
       'start_date': startDate.toIso8601String(),
-      if (endDate != null) 'end_date': endDate!.toIso8601String(),
+      'end_date': endDate?.toIso8601String(),
     };
   }
 }

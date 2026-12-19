@@ -17,6 +17,7 @@ class ContractDetailScreen extends StatefulWidget {
 
 class _ContractDetailScreenState extends State<ContractDetailScreen> {
   final SupabaseService _supabaseService = SupabaseService();
+  late Contract _contract;
   bool _isLoading = true;
   List<Lesson> _lessons = [];
 
@@ -27,14 +28,28 @@ class _ContractDetailScreenState extends State<ContractDetailScreen> {
   @override
   void initState() {
     super.initState();
+    _contract = widget.contract;
     _loadLessons();
+  }
+
+  Future<void> _refreshContract() async {
+    try {
+      final contracts = await _supabaseService.getContracts();
+      if (!mounted) return;
+      final updated = contracts.where((c) => c.id == _contract.id);
+      if (updated.isNotEmpty) {
+        setState(() => _contract = updated.first);
+      }
+    } catch (_) {
+      // Mantiene i dati correnti in caso di errore di rete
+    }
   }
 
   Future<void> _loadLessons() async {
     setState(() => _isLoading = true);
     try {
       final lessons = await _supabaseService.getLessonsForContract(
-        widget.contract.id!,
+        _contract.id!,
       );
       double hours = 0;
       double amount = 0;
@@ -135,7 +150,7 @@ class _ContractDetailScreenState extends State<ContractDetailScreen> {
     final currency = NumberFormat.simpleCurrency(locale: 'it_IT');
     final dateFormat = DateFormat('dd MMM yyyy', 'it_IT');
 
-    final contract = widget.contract;
+    final contract = _contract;
     final limitHours = contract.totalHoursLimit;
     final progress = (limitHours != null && limitHours > 0)
         ? (_totalHours / limitHours).clamp(0.0, 1.0)
@@ -172,7 +187,10 @@ class _ContractDetailScreenState extends State<ContractDetailScreen> {
                             AddContractScreen(contract: contract),
                       ),
                     ).then((updated) {
-                      if (updated == true) _loadLessons();
+                      if (updated == true) {
+                        _refreshContract();
+                        _loadLessons();
+                      }
                     });
                   },
                 ),

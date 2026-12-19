@@ -225,10 +225,12 @@ class _AddLessonScreenState extends State<AddLessonScreen> {
         description: _descriptionController.text.isNotEmpty
             ? _descriptionController.text.trim()
             : (_isEditing ? widget.lesson!.description : null),
+        location: _isEditing ? widget.lesson!.location : null,
         amount: calculatedAmount,
         isBilled: _isEditing ? widget.lesson!.isBilled : false,
         invoiceNumber: _isEditing ? widget.lesson!.invoiceNumber : null,
         invoiceDate: _isEditing ? widget.lesson!.invoiceDate : null,
+        isPaid: _isEditing ? widget.lesson!.isPaid : false,
       );
 
       if (_isEditing) {
