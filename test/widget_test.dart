@@ -1,12 +1,17 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:controllore_app/main.dart';
 import 'package:controllore_app/models/contract.dart';
 import 'package:controllore_app/models/lesson.dart';
 import 'package:controllore_app/utils/ics_parser.dart';
+import 'package:controllore_app/widgets/multi_date_picker_dialog.dart';
 import 'package:controllore_app/widgets/user_avatar.dart';
 
 void main() {
+  setUpAll(() async {
+    await initializeDateFormatting('it_IT', null);
+  });
   group('IcsParser', () {
     test('parses basic VEVENT correctly', () {
       const icsContent = '''BEGIN:VCALENDAR
@@ -161,6 +166,56 @@ END:VCALENDAR''';
       );
 
       expect(find.byIcon(Icons.person), findsOneWidget);
+    });
+
+    testWidgets('MultiDatePickerDialog selects multiple days and returns sorted list',
+        (tester) async {
+      List<DateTime>? result;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: ElevatedButton(
+                onPressed: () async {
+                  result = await showDialog<List<DateTime>>(
+                    context: context,
+                    builder: (_) => MultiDatePickerDialog(
+                      initialDates: [DateTime(2026, 12, 10)],
+                      firstDate: DateTime(2020),
+                      lastDate: DateTime(2030),
+                    ),
+                  );
+                },
+                child: const Text('Apri'),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Apri'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('1 giorno selezionato'), findsOneWidget);
+
+      // Aggiunge il 15 e il 5 dicembre (fuori ordine) per verificare ordinamento
+      await tester.tap(find.text('15'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('5'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('3 giorni selezionati'), findsOneWidget);
+      expect(find.text('Conferma (3)'), findsOneWidget);
+
+      await tester.tap(find.text('Conferma (3)'));
+      await tester.pumpAndSettle();
+
+      expect(result, [
+        DateTime(2026, 12, 5),
+        DateTime(2026, 12, 10),
+        DateTime(2026, 12, 15),
+      ]);
     });
   });
 }

@@ -1,7 +1,10 @@
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:uuid/uuid.dart';
 import '../models/contract.dart';
 import '../models/lesson.dart';
 import '../services/supabase_service.dart';
+import '../widgets/multi_date_picker_dialog.dart';
 import '../widgets/responsive_layout.dart';
 
 class AddLessonScreen extends StatefulWidget {
@@ -24,6 +27,7 @@ class _AddLessonScreenState extends State<AddLessonScreen> {
   final _minutesController = TextEditingController(text: '0');
 
   DateTime _startDate = DateTime.now();
+  late List<DateTime> _selectedDates;
   TimeOfDay _startTime = TimeOfDay.now();
   Contract? _selectedContract;
 
@@ -38,9 +42,12 @@ class _AddLessonScreenState extends State<AddLessonScreen> {
 
   bool get _isEditing => widget.lesson != null;
 
+  DateTime _dateOnly(DateTime d) => DateTime(d.year, d.month, d.day);
+
   @override
   void initState() {
     super.initState();
+    _selectedDates = [_dateOnly(DateTime.now())];
     _loadContracts();
     _loadUniqueSummaries();
 
@@ -112,14 +119,32 @@ class _AddLessonScreenState extends State<AddLessonScreen> {
   }
 
   Future<void> _selectDate() async {
-    final picked = await showDatePicker(
+    if (_isEditing) {
+      final picked = await showDatePicker(
+        context: context,
+        initialDate: _startDate,
+        firstDate: DateTime(2000),
+        lastDate: DateTime(2101),
+      );
+      if (picked != null) {
+        setState(() => _startDate = picked);
+      }
+      return;
+    }
+
+    final pickedDates = await showDialog<List<DateTime>>(
       context: context,
-      initialDate: _startDate,
-      firstDate: DateTime(2000),
-      lastDate: DateTime(2101),
+      builder: (_) => MultiDatePickerDialog(
+        initialDates: _selectedDates,
+        firstDate: DateTime(2000),
+        lastDate: DateTime(2101),
+      ),
     );
-    if (picked != null) {
-      setState(() => _startDate = picked);
+    if (pickedDates != null && pickedDates.isNotEmpty) {
+      setState(() {
+        _selectedDates = pickedDates;
+        _startDate = pickedDates.first;
+      });
     }
   }
 
@@ -148,28 +173,48 @@ class _AddLessonScreenState extends State<AddLessonScreen> {
       return;
     }
 
+    if (!_isEditing && _selectedDates.isEmpty) {
+      setState(() => _lastError = 'Seleziona almeno un giorno.');
+      return;
+    }
+
     setState(() => _isSaving = true);
 
     try {
-      final finalDateTime = DateTime(
-        _startDate.year,
-        _startDate.month,
-        _startDate.day,
-        _startTime.hour,
-        _startTime.minute,
-      );
       final durationStr =
           '${h.toString().padLeft(2, '0')}:${m.toString().padLeft(2, '0')}:00';
 
-      // ── Controllo sovrapposizione oraria ──────────────────────────────────
-      final overlapping = await _supabaseService.checkOverlap(
-        start: finalDateTime,
+      final targetDates = _isEditing ? [_startDate] : _selectedDates;
+      final startDateTimes = targetDates
+          .map(
+            (d) => DateTime(
+              d.year,
+              d.month,
+              d.day,
+              _startTime.hour,
+              _startTime.minute,
+            ),
+          )
+          .toList();
+
+      // ── Controllo sovrapposizione oraria su tutte le date selezionate ────
+      final conflictingDates = await _supabaseService.findOverlappingDates(
+        starts: startDateTimes,
         duration: durationStr,
         excludeId: _isEditing ? widget.lesson!.id : null,
       );
-      if (overlapping) {
+      if (conflictingDates.isNotEmpty) {
         if (!mounted) return;
         setState(() => _isSaving = false);
+        final dateFmt = DateFormat('dd/MM/yyyy', 'it_IT');
+        final conflictMessage = conflictingDates.length == 1
+            ? 'Attenzione: esiste già una lezione pianificata in questo '
+                  'intervallo orario (${dateFmt.format(conflictingDates.first)}). '
+                  'Controlla gli orari.'
+            : 'Attenzione: esistono già lezioni pianificate in questo '
+                  'intervallo orario nei seguenti giorni:\n\n'
+                  '${conflictingDates.map((d) => '• ${dateFmt.format(d)}').join('\n')}\n\n'
+                  'Controlla gli orari o rimuovi i giorni in conflitto.';
         showDialog<void>(
           context: context,
           builder: (ctx) => AlertDialog(
@@ -179,10 +224,7 @@ class _AddLessonScreenState extends State<AddLessonScreen> {
               size: 40,
             ),
             title: const Text('Sovrapposizione Oraria'),
-            content: const Text(
-              'Attenzione: esiste già una lezione pianificata in questo '
-              'intervallo orario. Controlla gli orari.',
-            ),
+            content: Text(conflictMessage),
             actions: [
               FilledButton(
                 onPressed: () => Navigator.pop(ctx),
@@ -203,31 +245,68 @@ class _AddLessonScreenState extends State<AddLessonScreen> {
       final summaryText =
           (_activeSummaryController?.text ?? _summaryController.text).trim();
 
-      final lesson = Lesson(
-        id: _isEditing
-            ? widget.lesson!.id
-            : 'LESSON-${DateTime.now().millisecondsSinceEpoch}',
-        contractId: _selectedContract?.id,
-        startDateTime: finalDateTime,
-        duration: durationStr,
-        isConfirmed: _isEditing ? widget.lesson!.isConfirmed : true,
-        summary: summaryText.isNotEmpty ? summaryText : null,
-        description: _descriptionController.text.isNotEmpty
-            ? _descriptionController.text.trim()
-            : (_isEditing ? widget.lesson!.description : null),
-        location: _isEditing ? widget.lesson!.location : null,
-        amount: calculatedAmount,
-        isBilled: _isEditing ? widget.lesson!.isBilled : false,
-        invoiceNumber: _isEditing ? widget.lesson!.invoiceNumber : null,
-        invoiceDate: _isEditing ? widget.lesson!.invoiceDate : null,
-        isPaid: _isEditing ? widget.lesson!.isPaid : false,
-      );
-
       if (_isEditing) {
+        final lesson = Lesson(
+          id: widget.lesson!.id,
+          contractId: _selectedContract?.id,
+          startDateTime: startDateTimes.first,
+          duration: durationStr,
+          isConfirmed: widget.lesson!.isConfirmed,
+          summary: summaryText.isNotEmpty ? summaryText : null,
+          description: _descriptionController.text.isNotEmpty
+              ? _descriptionController.text.trim()
+              : widget.lesson!.description,
+          location: widget.lesson!.location,
+          amount: calculatedAmount,
+          isBilled: widget.lesson!.isBilled,
+          invoiceNumber: widget.lesson!.invoiceNumber,
+          invoiceDate: widget.lesson!.invoiceDate,
+          isPaid: widget.lesson!.isPaid,
+        );
         await _supabaseService.updateLesson(lesson);
-      } else {
-        // Usa il service per garantire che user_id sia sempre incluso (RLS)
+      } else if (startDateTimes.length == 1) {
+        final lesson = Lesson(
+          id: 'LESSON-${DateTime.now().millisecondsSinceEpoch}',
+          contractId: _selectedContract?.id,
+          startDateTime: startDateTimes.first,
+          duration: durationStr,
+          isConfirmed: true,
+          summary: summaryText.isNotEmpty ? summaryText : null,
+          description: _descriptionController.text.isNotEmpty
+              ? _descriptionController.text.trim()
+              : null,
+          location: null,
+          amount: calculatedAmount,
+          isBilled: false,
+          invoiceNumber: null,
+          invoiceDate: null,
+          isPaid: false,
+        );
         await _supabaseService.insertLesson(lesson);
+      } else {
+        const uuid = Uuid();
+        final lessons = startDateTimes
+            .map(
+              (dt) => Lesson(
+                id: uuid.v4(),
+                contractId: _selectedContract?.id,
+                startDateTime: dt,
+                duration: durationStr,
+                isConfirmed: true,
+                summary: summaryText.isNotEmpty ? summaryText : null,
+                description: _descriptionController.text.isNotEmpty
+                    ? _descriptionController.text.trim()
+                    : null,
+                location: null,
+                amount: calculatedAmount,
+                isBilled: false,
+                invoiceNumber: null,
+                invoiceDate: null,
+                isPaid: false,
+              ),
+            )
+            .toList();
+        await _supabaseService.insertLessonsBatch(lessons);
       }
 
       if (mounted) Navigator.pop(context, true);
@@ -466,11 +545,15 @@ class _AddLessonScreenState extends State<AddLessonScreen> {
                   Expanded(
                     child: OutlinedButton.icon(
                       onPressed: _selectDate,
-                      icon: const Icon(Icons.calendar_today),
+                      icon: Icon(
+                        _isEditing ? Icons.calendar_today : Icons.calendar_month,
+                      ),
                       label: FittedBox(
                         fit: BoxFit.scaleDown,
                         child: Text(
-                          '${_startDate.day}/${_startDate.month}/${_startDate.year}',
+                          _isEditing || _selectedDates.length == 1
+                              ? '${_startDate.day}/${_startDate.month}/${_startDate.year}'
+                              : '${_selectedDates.length} giorni',
                           maxLines: 1,
                         ),
                       ),
@@ -489,6 +572,10 @@ class _AddLessonScreenState extends State<AddLessonScreen> {
                   ),
                 ],
               ),
+              if (!_isEditing) ...[
+                const SizedBox(height: 14),
+                _buildSelectedDatesSection(context),
+              ],
               const SizedBox(height: 32),
               SizedBox(
                 width: double.infinity,
@@ -498,7 +585,11 @@ class _AddLessonScreenState extends State<AddLessonScreen> {
                   child: _isSaving
                       ? CircularProgressIndicator(color: colorScheme.onPrimary)
                       : Text(
-                          _isEditing ? 'SALVA MODIFICHE' : 'REGISTRA LEZIONE',
+                          _isEditing
+                              ? 'SALVA MODIFICHE'
+                              : _selectedDates.length > 1
+                              ? 'REGISTRA ${_selectedDates.length} LEZIONI'
+                              : 'REGISTRA LEZIONE',
                           style: const TextStyle(fontSize: 16),
                         ),
                 ),
@@ -508,6 +599,68 @@ class _AddLessonScreenState extends State<AddLessonScreen> {
         ),
       ),
       maxWidth: ResponsiveLayout.kMaxFormWidth,
+    );
+  }
+
+  Widget _buildSelectedDatesSection(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    final chipDateFormat = DateFormat('EEE dd/MM', 'it_IT');
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (_selectedDates.length > 1)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Text(
+              'Giorni selezionati (${_selectedDates.length})',
+              style: textTheme.labelMedium?.copyWith(
+                color: colorScheme.primary,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            if (_selectedDates.length > 1)
+              ..._selectedDates.map(
+                (date) => InputChip(
+                  label: Text(chipDateFormat.format(date)),
+                  onDeleted: _selectedDates.length > 1
+                      ? () {
+                          setState(() {
+                            _selectedDates.remove(date);
+                            _startDate = _selectedDates.first;
+                          });
+                        }
+                      : null,
+                  visualDensity: VisualDensity.compact,
+                ),
+              ),
+            ActionChip(
+              avatar: Icon(
+                Icons.date_range_outlined,
+                size: 18,
+                color: colorScheme.primary,
+              ),
+              label: Text(
+                _selectedDates.length > 1
+                    ? 'Modifica giorni'
+                    : 'Aggiungi altri giorni',
+                style: TextStyle(
+                  color: colorScheme.primary,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              onPressed: _selectDate,
+              visualDensity: VisualDensity.compact,
+            ),
+          ],
+        ),
+      ],
     );
   }
 }

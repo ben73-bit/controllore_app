@@ -199,36 +199,55 @@ class SupabaseService {
 
   // ---------------------------------------------------------------------------
 
+  DateTime _asWallClockUtc(DateTime dt) => DateTime.utc(
+    dt.year,
+    dt.month,
+    dt.day,
+    dt.hour,
+    dt.minute,
+    dt.second,
+    dt.millisecond,
+    dt.microsecond,
+  );
+
   /// Verifica se esiste una sovrapposizione oraria con lezioni già pianificate.
   ///
   /// Due intervalli [A_start, A_end) e [B_start, B_end) si sovrappongono se:
   ///   A_start < B_end  AND  B_start < A_end
-  ///
-  /// La query filtra lato server tramite i campi [start_date_time] e
-  /// [duration] (quest'ultimo valutato in Dart per flessibilità).
-  ///
-  /// [start] – Inizio della nuova lezione (ora locale)
-  /// [duration] – Durata nel formato "HH:mm:ss" o "HH:mm"
-  /// [excludeId] – ID da escludere dalla ricerca (modalità modifica)
   Future<bool> checkOverlap({
     required DateTime start,
     required String duration,
     String? excludeId,
   }) async {
+    final conflicts = await findOverlappingDates(
+      starts: [start],
+      duration: duration,
+      excludeId: excludeId,
+    );
+    return conflicts.isNotEmpty;
+  }
+
+  /// Verifica in un'unica query quali tra le date/orari di [starts]
+  /// si sovrappongono con lezioni già pianificate per l'utente corrente.
+  Future<List<DateTime>> findOverlappingDates({
+    required List<DateTime> starts,
+    required String duration,
+    String? excludeId,
+  }) async {
     final uid = _client.auth.currentUser?.id;
-    if (uid == null) return false;
+    if (uid == null || starts.isEmpty) return [];
 
-    final newEnd = start.add(_parseDuration(duration));
+    final parsedDuration = _parseDuration(duration);
+    final normalizedStarts = starts.map(_asWallClockUtc).toList();
+    final maxEndUtc = normalizedStarts
+        .map((s) => s.add(parsedDuration))
+        .reduce((a, b) => a.isAfter(b) ? a : b);
 
-    // Fetch lato server: solo le lezioni il cui start_date_time < fine_nuova
-    // (condizione necessaria per la sovrapposizione). L'altra metà
-    // (fine_esistente > inizio_nuova) viene verificata in Dart perché la
-    // colonna "duration" è di tipo text e non è calcolabile direttamente in SQL.
     var query = _client
         .from('lessons')
         .select('id, start_date_time, duration')
         .eq('user_id', uid)
-        .lt('start_date_time', newEnd.toUtc().toIso8601String());
+        .lt('start_date_time', maxEndUtc.toIso8601String());
 
     if (excludeId != null && excludeId.isNotEmpty) {
       query = query.neq('id', excludeId);
@@ -237,23 +256,56 @@ class SupabaseService {
     final response = await query;
     final list = response as List;
 
-    final newStartUtc = start.toUtc();
-    final newEndUtc = newEnd.toUtc();
-
+    final existingRanges = <(DateTime, DateTime)>[];
     for (final item in list) {
       final rawStart = item['start_date_time'] as String?;
       if (rawStart == null) continue;
       final existingStart = DateTime.parse(rawStart).toUtc();
-      final existingEnd =
-          existingStart.add(_parseDuration((item['duration'] ?? '00:00:00').toString()));
+      final existingEnd = existingStart.add(
+        _parseDuration((item['duration'] ?? '00:00:00').toString()),
+      );
+      existingRanges.add((existingStart, existingEnd));
+    }
 
-      // Sovrapposizione: existingStart < newEnd  AND  existingEnd > newStart
-      if (existingStart.isBefore(newEndUtc) && existingEnd.isAfter(newStartUtc)) {
-        return true;
+    final conflicts = <DateTime>[];
+    for (int i = 0; i < starts.length; i++) {
+      final newStartUtc = normalizedStarts[i];
+      final newEndUtc = newStartUtc.add(parsedDuration);
+      final hasConflict = existingRanges.any(
+        (range) => range.$1.isBefore(newEndUtc) && range.$2.isAfter(newStartUtc),
+      );
+      if (hasConflict) {
+        conflicts.add(starts[i]);
       }
     }
 
-    return false;
+    return conflicts;
+  }
+
+  /// Inserisce più lezioni create manualmente in un'unica chiamata batch,
+  /// mantenendo lo stesso formato data/ora di [insertLesson].
+  Future<void> insertLessonsBatch(List<Lesson> lessons) async {
+    if (lessons.isEmpty) return;
+
+    final uid = _client.auth.currentUser?.id;
+    const uuid = Uuid();
+    final items = lessons.map((l) {
+      final json = l.toJson();
+      if (l.id.isEmpty) {
+        json['id'] = uuid.v4();
+      }
+      if (uid != null) json['user_id'] = uid;
+      return json;
+    }).toList();
+
+    try {
+      await _client.from('lessons').insert(items);
+    } on PostgrestException catch (e) {
+      if (e.code == '23502' && e.message.contains('contract_id')) {
+        throw _nullableContractErrorMessage;
+      }
+      rethrow;
+    }
   }
 
   /// Inserisce una lista di lezioni in blocco.
