@@ -120,20 +120,39 @@ class SupabaseService {
     return (response as List).map((json) => Lesson.fromJson(json)).toList();
   }
 
+  static const String _nullableContractErrorMessage =
+      'Il database richiede ancora un contratto obbligatorio su "lessons.contract_id".\n\n'
+      'Esegui questo comando nell\'Editor SQL di Supabase:\n'
+      'ALTER TABLE public.lessons ALTER COLUMN contract_id DROP NOT NULL;';
+
   Future<Lesson> insertLesson(Lesson lesson) async {
     final uid = _client.auth.currentUser?.id;
     final json = lesson.toJson();
     if (uid != null) json['user_id'] = uid;
-    final response = await _client
-        .from('lessons')
-        .insert(json)
-        .select()
-        .single();
-    return Lesson.fromJson(response);
+    try {
+      final response = await _client
+          .from('lessons')
+          .insert(json)
+          .select()
+          .single();
+      return Lesson.fromJson(response);
+    } on PostgrestException catch (e) {
+      if (e.code == '23502' && e.message.contains('contract_id')) {
+        throw _nullableContractErrorMessage;
+      }
+      rethrow;
+    }
   }
 
   Future<void> updateLesson(Lesson lesson) async {
-    await _client.from('lessons').update(lesson.toJson()).eq('id', lesson.id);
+    try {
+      await _client.from('lessons').update(lesson.toJson()).eq('id', lesson.id);
+    } on PostgrestException catch (e) {
+      if (e.code == '23502' && e.message.contains('contract_id')) {
+        throw _nullableContractErrorMessage;
+      }
+      rethrow;
+    }
   }
 
   /// Recupera i valori unici non vuoti del campo [summary] per l'utente corrente.
@@ -266,7 +285,14 @@ class SupabaseService {
       return map;
     }).toList();
 
-    await _client.from('lessons').insert(items);
+    try {
+      await _client.from('lessons').insert(items);
+    } on PostgrestException catch (e) {
+      if (e.code == '23502' && e.message.contains('contract_id')) {
+        throw _nullableContractErrorMessage;
+      }
+      rethrow;
+    }
   }
 
   Future<void> deleteLesson(String lessonId) async {

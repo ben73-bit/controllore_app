@@ -60,7 +60,7 @@ class Lesson {
       // Includiamo 'id' solo se non è vuoto: se vuoto, il DB genererà
       // automaticamente un UUID tramite DEFAULT gen_random_uuid().
       if (id.isNotEmpty) 'id': id,
-      if (contractId != null) 'contract_id': contractId,
+      'contract_id': contractId,
       'start_date_time': startDateTime.toIso8601String(),
       'duration': duration,
       'is_confirmed': isConfirmed,
@@ -70,7 +70,7 @@ class Lesson {
       'is_billed': isBilled,
       'invoice_number': invoiceNumber,
       if (invoiceDate != null) 'invoice_date': invoiceDate!.toIso8601String(),
-      if (amount != null) 'amount': amount,
+      'amount': amount,
       if (isPaid) 'is_paid': isPaid,
     };
   }

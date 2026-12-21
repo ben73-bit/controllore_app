@@ -15,7 +15,7 @@ CREATE TABLE IF NOT EXISTS public.contracts (
 CREATE TABLE IF NOT EXISTS public.lessons (
     -- Usiamo TEXT come primary key perché l'UID nel JSON a volte è un UUID, a volte è una stringa descrittiva
     id TEXT PRIMARY KEY,
-    contract_id UUID NOT NULL REFERENCES public.contracts(id) ON DELETE CASCADE,
+    contract_id UUID REFERENCES public.contracts(id) ON DELETE SET NULL,
     start_date_time TIMESTAMP WITH TIME ZONE NOT NULL,
     duration TEXT NOT NULL, -- formato 'HH:MM:SS'
     is_confirmed BOOLEAN DEFAULT false,
@@ -40,7 +40,10 @@ CREATE POLICY "Allow anonymous read/write on lessons" ON public.lessons FOR ALL 
 -- Trigger per ricalcolare automaticamente billed_hours nei contratti
 -- quando una lezione viene inserita, modificata (es. fatturata/sfatturata) o eliminata.
 CREATE OR REPLACE FUNCTION public.update_contract_billed_hours()
-RETURNS TRIGGER AS $$
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SET search_path = ''
+AS $$
 DECLARE
     v_contract_id UUID;
 BEGIN
@@ -51,21 +54,23 @@ BEGIN
         v_contract_id := OLD.contract_id;
     END IF;
 
-    -- Ricalcoliamo billed_hours per il contratto corrente
-    UPDATE public.contracts
-    SET billed_hours = (
-        SELECT COALESCE(SUM(
-            (split_part(duration, ':', 1)::NUMERIC) + 
-            (split_part(duration, ':', 2)::NUMERIC / 60.0) +
-            (COALESCE(nullif(split_part(duration, ':', 3), ''), '0')::NUMERIC / 3600.0)
-        ), 0.0)
-        FROM public.lessons
-        WHERE contract_id = v_contract_id AND is_billed = true
-    )
-    WHERE id = v_contract_id;
+    -- Ricalcoliamo billed_hours per il contratto corrente (solo se presente)
+    IF v_contract_id IS NOT NULL THEN
+        UPDATE public.contracts
+        SET billed_hours = (
+            SELECT COALESCE(SUM(
+                (split_part(duration, ':', 1)::NUMERIC) + 
+                (split_part(duration, ':', 2)::NUMERIC / 60.0) +
+                (COALESCE(nullif(split_part(duration, ':', 3), ''), '0')::NUMERIC / 3600.0)
+            ), 0.0)
+            FROM public.lessons
+            WHERE contract_id = v_contract_id AND is_billed = true
+        )
+        WHERE id = v_contract_id;
+    END IF;
 
     -- Se si tratta di un UPDATE e il contract_id è cambiato, aggiorniamo anche il vecchio contratto
-    IF (TG_OP = 'UPDATE' AND OLD.contract_id IS DISTINCT FROM NEW.contract_id) THEN
+    IF (TG_OP = 'UPDATE' AND OLD.contract_id IS NOT NULL AND OLD.contract_id IS DISTINCT FROM NEW.contract_id) THEN
         UPDATE public.contracts
         SET billed_hours = (
             SELECT COALESCE(SUM(

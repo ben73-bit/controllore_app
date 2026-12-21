@@ -81,21 +81,14 @@ class _AddLessonScreenState extends State<AddLessonScreen> {
       if (!mounted) return;
       setState(() {
         _contracts = contracts;
-        if (_isEditing) {
-          // Seleziona il contratto associato alla lezione da modificare
-          try {
-            _selectedContract = _contracts.firstWhere(
-              (c) => c.id == widget.lesson!.contractId,
-            );
-          } catch (_) {
-            if (_contracts.isNotEmpty) {
-              _selectedContract = _contracts.first;
-            }
-          }
+        if (_isEditing && widget.lesson!.contractId != null) {
+          // Seleziona il contratto associato alla lezione da modificare, se presente
+          final matches = _contracts.where(
+            (c) => c.id == widget.lesson!.contractId,
+          );
+          _selectedContract = matches.isNotEmpty ? matches.first : null;
         } else {
-          if (_contracts.isNotEmpty) {
-            _selectedContract = _contracts.first;
-          }
+          _selectedContract = null;
         }
       });
     } catch (e) {
@@ -145,10 +138,6 @@ class _AddLessonScreenState extends State<AddLessonScreen> {
     setState(() => _lastError = null); // Reset errore precedente
 
     if (!_formKey.currentState!.validate()) return;
-    if (_selectedContract == null) {
-      setState(() => _lastError = 'Seleziona un contratto.');
-      return;
-    }
 
     final h = int.tryParse(_hoursController.text) ?? 0;
     final m = int.tryParse(_minutesController.text) ?? 0;
@@ -207,8 +196,9 @@ class _AddLessonScreenState extends State<AddLessonScreen> {
       // ─────────────────────────────────────────────────────────────────────
 
       final totalHoursDecimal = h + (m / 60.0);
-      final calculatedAmount =
-          totalHoursDecimal * _selectedContract!.hourlyRate;
+      final calculatedAmount = _selectedContract != null
+          ? totalHoursDecimal * _selectedContract!.hourlyRate
+          : null;
 
       final summaryText =
           (_activeSummaryController?.text ?? _summaryController.text).trim();
@@ -217,7 +207,7 @@ class _AddLessonScreenState extends State<AddLessonScreen> {
         id: _isEditing
             ? widget.lesson!.id
             : 'LESSON-${DateTime.now().millisecondsSinceEpoch}',
-        contractId: _selectedContract!.id!,
+        contractId: _selectedContract?.id,
         startDateTime: finalDateTime,
         duration: durationStr,
         isConfirmed: _isEditing ? widget.lesson!.isConfirmed : true,
@@ -258,33 +248,7 @@ class _AddLessonScreenState extends State<AddLessonScreen> {
       ),
       body: _isLoadingData
           ? const Center(child: CircularProgressIndicator())
-          : _contracts.isEmpty
-          ? _buildNoContracts(context)
           : _buildForm(context),
-    );
-  }
-
-  Widget _buildNoContracts(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24.0),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const Icon(Icons.warning, size: 64, color: Colors.orange),
-            const SizedBox(height: 16),
-            const Text(
-              'Devi creare almeno un contratto prima di inserire lezioni!',
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 24),
-            FilledButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('Indietro'),
-            ),
-          ],
-        ),
-      ),
     );
   }
 
@@ -332,26 +296,31 @@ class _AddLessonScreenState extends State<AddLessonScreen> {
                     ],
                   ),
                 ),
-              DropdownButtonFormField<Contract>(
+              DropdownButtonFormField<Contract?>(
+                key: ValueKey(_selectedContract?.id),
                 isExpanded: true,
                 decoration: const InputDecoration(
-                  labelText: 'Seleziona Contratto',
+                  labelText: 'Contratto (opzionale)',
                   border: OutlineInputBorder(),
                   prefixIcon: Icon(Icons.business),
                 ),
                 initialValue: _selectedContract,
-                items: _contracts
-                    .map(
-                      (c) => DropdownMenuItem(
-                        value: c,
-                        child: Text(
-                          c.displayName,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
+                items: [
+                  const DropdownMenuItem<Contract?>(
+                    value: null,
+                    child: Text('Nessun contratto'),
+                  ),
+                  ..._contracts.map(
+                    (c) => DropdownMenuItem<Contract?>(
+                      value: c,
+                      child: Text(
+                        c.displayName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                       ),
-                    )
-                    .toList(),
+                    ),
+                  ),
+                ],
                 onChanged: (val) => setState(() => _selectedContract = val),
               ),
               const SizedBox(height: 16),

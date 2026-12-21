@@ -125,10 +125,17 @@ END:VCALENDAR''';
 
       final newLesson = Lesson(
         id: '',
+        contractId: null,
         startDateTime: DateTime.utc(2026, 6, 1, 10, 0),
         duration: '01:00:00',
+        amount: null,
       );
-      expect(newLesson.toJson().containsKey('id'), isFalse);
+      final newJson = newLesson.toJson();
+      expect(newJson.containsKey('id'), isFalse);
+      expect(newJson.containsKey('contract_id'), isTrue);
+      expect(newJson['contract_id'], isNull);
+      expect(newJson.containsKey('amount'), isTrue);
+      expect(newJson['amount'], isNull);
     });
   });
 

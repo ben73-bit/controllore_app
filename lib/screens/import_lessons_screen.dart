@@ -61,34 +61,28 @@ class _ImportLessonsScreenState extends State<ImportLessonsScreen> {
     final List<Lesson> lessonsToImport = [];
 
     for (final index in _selectedIndices) {
-      final contractId = _assignedContracts[index];
-
-      if (contractId == null || contractId.isEmpty) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
-              'Assicurati di assegnare un contratto a tutte le lezioni selezionate.',
-            ),
-            backgroundColor: Colors.orange,
-          ),
-        );
-        return;
-      }
+      final rawContractId = _assignedContracts[index];
+      final contractId =
+          (rawContractId != null && rawContractId.isNotEmpty)
+              ? rawContractId
+              : null;
 
       final originalLesson = widget.parsedLessons[index];
 
-      // Calcola l'amount se il contratto ha una tariffa
+      // Calcola l'amount se è stato assegnato un contratto con tariffa
       double? amount;
-      try {
-        final c = _contracts.firstWhere((c) => c.id == contractId);
-        final parts = originalLesson.duration.split(':');
-        if (parts.length >= 2) {
-          final hours =
-              (int.tryParse(parts[0]) ?? 0) +
-              (int.tryParse(parts[1]) ?? 0) / 60.0;
-          amount = hours * c.hourlyRate;
-        }
-      } catch (_) {}
+      if (contractId != null) {
+        try {
+          final c = _contracts.firstWhere((c) => c.id == contractId);
+          final parts = originalLesson.duration.split(':');
+          if (parts.length >= 2) {
+            final hours =
+                (int.tryParse(parts[0]) ?? 0) +
+                (int.tryParse(parts[1]) ?? 0) / 60.0;
+            amount = hours * c.hourlyRate;
+          }
+        } catch (_) {}
+      }
 
       lessonsToImport.add(
         Lesson(
@@ -283,8 +277,8 @@ class _ImportLessonsScreenState extends State<ImportLessonsScreen> {
                                     ),
                                   ),
                                   const SizedBox(height: 8),
-                                  // Dropdown Contratto
-                                  DropdownButtonFormField<String>(
+                                  // Dropdown Contratto (opzionale)
+                                  DropdownButtonFormField<String?>(
                                     key: ValueKey(
                                       'contract_${index}_$contractId',
                                     ),
@@ -299,20 +293,29 @@ class _ImportLessonsScreenState extends State<ImportLessonsScreen> {
                                       border: OutlineInputBorder(
                                         borderRadius: BorderRadius.circular(8),
                                       ),
-                                      labelText: 'Contratto',
+                                      labelText: 'Contratto (opzionale)',
                                       labelStyle: const TextStyle(fontSize: 12),
                                     ),
-                                    items: _contracts.map((c) {
-                                      return DropdownMenuItem(
-                                        value: c.id,
+                                    items: [
+                                      const DropdownMenuItem<String?>(
+                                        value: null,
                                         child: Text(
-                                          c.displayName,
-                                          style: const TextStyle(fontSize: 13),
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
+                                          'Nessun contratto',
+                                          style: TextStyle(fontSize: 13),
                                         ),
-                                      );
-                                    }).toList(),
+                                      ),
+                                      ..._contracts.map((c) {
+                                        return DropdownMenuItem<String?>(
+                                          value: c.id,
+                                          child: Text(
+                                            c.displayName,
+                                            style: const TextStyle(fontSize: 13),
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
+                                        );
+                                      }),
+                                    ],
                                     onChanged: isSelected
                                         ? (val) => setState(
                                             () =>

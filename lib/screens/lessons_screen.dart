@@ -755,13 +755,20 @@ class _LessonsScreenState extends State<LessonsScreen> {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
-                  if (_selectedContract == null && contract.companyName != '—')
+                  if (_selectedContract == null)
                     Padding(
                       padding: const EdgeInsets.only(top: 2),
                       child: Text(
-                        _contractLabel(contract),
+                        contract.companyName != '—'
+                            ? _contractLabel(contract)
+                            : 'Nessun contratto',
                         style: textTheme.labelSmall?.copyWith(
-                          color: colorScheme.onSurface.withValues(alpha: 0.5),
+                          color: contract.companyName != '—'
+                              ? colorScheme.onSurface.withValues(alpha: 0.5)
+                              : Colors.orange.shade700,
+                          fontStyle: contract.companyName != '—'
+                              ? null
+                              : FontStyle.italic,
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,

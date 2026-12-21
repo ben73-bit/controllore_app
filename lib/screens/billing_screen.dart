@@ -237,14 +237,14 @@ class _BillingScreenState extends State<BillingScreen>
   }
 
   String _contractName(String? contractId) {
-    if (contractId == null) return '—';
+    if (contractId == null || contractId.isEmpty) return 'Nessun contratto';
     try {
       final c = _contracts.firstWhere((c) => c.id == contractId);
       return c.contractNumber != null && c.contractNumber!.isNotEmpty
           ? '${c.companyName} · ${c.contractNumber}'
           : c.companyName;
     } catch (_) {
-      return '—';
+      return 'Nessun contratto';
     }
   }
 
