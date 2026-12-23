@@ -99,8 +99,164 @@ class _LoginScreenState extends State<LoginScreen> {
       return 'La password deve contenere almeno 6 caratteri.';
     } else if (lower.contains('invalid email')) {
       return 'Inserisci un indirizzo email valido.';
+    } else if (lower.contains('email not confirmed')) {
+      return 'Conferma prima il tuo indirizzo email tramite il link ricevuto.';
+    } else if (lower.contains('rate limit') ||
+        lower.contains('only request this after')) {
+      return 'Troppe richieste ravvicinate. Attendi qualche secondo e riprova.';
     }
     return errorMsg;
+  }
+
+  Future<void> _showForgotPasswordDialog() async {
+    final resetEmailController = TextEditingController(
+      text: _emailController.text.trim(),
+    );
+    final dialogFormKey = GlobalKey<FormState>();
+    bool isSending = false;
+    String? dialogError;
+
+    final sent = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) {
+          final colorScheme = Theme.of(ctx).colorScheme;
+          return AlertDialog(
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(20),
+            ),
+            icon: Icon(
+              Icons.lock_reset_rounded,
+              size: 40,
+              color: colorScheme.primary,
+            ),
+            title: const Text('Recupera Password'),
+            content: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 380),
+              child: Form(
+                key: dialogFormKey,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      'Inserisci la tua email: ti invieremo un link per impostare una nuova password.',
+                      style: Theme.of(ctx).textTheme.bodyMedium?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    if (dialogError != null) ...[
+                      Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: colorScheme.errorContainer,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Text(
+                          dialogError!,
+                          style: TextStyle(
+                            color: colorScheme.onErrorContainer,
+                            fontSize: 13,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                    ],
+                    TextFormField(
+                      controller: resetEmailController,
+                      keyboardType: TextInputType.emailAddress,
+                      autofillHints: const [AutofillHints.email],
+                      enabled: !isSending,
+                      decoration: InputDecoration(
+                        labelText: 'Email',
+                        hintText: 'nome@esempio.it',
+                        prefixIcon: const Icon(Icons.email_outlined),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      validator: (value) {
+                        if (value == null || value.trim().isEmpty) {
+                          return 'Inserisci la tua email';
+                        }
+                        if (!value.contains('@') || !value.contains('.')) {
+                          return 'Inserisci un indirizzo email valido';
+                        }
+                        return null;
+                      },
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: isSending ? null : () => Navigator.pop(ctx, false),
+                child: const Text('Annulla'),
+              ),
+              FilledButton(
+                onPressed: isSending
+                    ? null
+                    : () async {
+                        if (!dialogFormKey.currentState!.validate()) return;
+                        setDialogState(() {
+                          isSending = true;
+                          dialogError = null;
+                        });
+                        try {
+                          await _supabaseService.resetPasswordForEmail(
+                            resetEmailController.text.trim(),
+                          );
+                          if (ctx.mounted) Navigator.pop(ctx, true);
+                        } on AuthException catch (e) {
+                          if (ctx.mounted) {
+                            setDialogState(() {
+                              isSending = false;
+                              dialogError = _translateAuthError(e.message);
+                            });
+                          }
+                        } catch (e) {
+                          if (ctx.mounted) {
+                            setDialogState(() {
+                              isSending = false;
+                              dialogError =
+                                  'Impossibile inviare l\'email di recupero: $e';
+                            });
+                          }
+                        }
+                      },
+                child: isSending
+                    ? SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: colorScheme.onPrimary,
+                        ),
+                      )
+                    : const Text('Invia link'),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+
+    resetEmailController.dispose();
+
+    if (sent == true && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: const Text(
+            'Email di recupero inviata! Controlla la tua casella di posta (anche nello spam) e apri il link per reimpostare la password.',
+          ),
+          backgroundColor: Colors.green.shade700,
+          behavior: SnackBarBehavior.floating,
+          duration: const Duration(seconds: 6),
+        ),
+      );
+    }
   }
 
   @override
@@ -349,7 +505,17 @@ class _LoginScreenState extends State<LoginScreen> {
                             return null;
                           },
                         ),
-                        const SizedBox(height: 28),
+                        if (!_isSignUp)
+                          Align(
+                            alignment: Alignment.centerRight,
+                            child: TextButton(
+                              onPressed: _isLoading
+                                  ? null
+                                  : _showForgotPasswordDialog,
+                              child: const Text('Password dimenticata?'),
+                            ),
+                          ),
+                        SizedBox(height: _isSignUp ? 28 : 16),
 
                         // Submit Button
                         SizedBox(

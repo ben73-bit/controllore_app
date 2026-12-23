@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:uuid/uuid.dart';
 import '../models/contract.dart';
@@ -30,8 +31,28 @@ class SupabaseService {
     return await _client.auth.signUp(email: email, password: password);
   }
 
+  static const String mobileResetRedirectUrl =
+      'it.simonebenzi.controllore://reset-callback';
+  static const String webResetRedirectUrl = 'https://controllore-app.web.app';
+
   Future<void> signOut() async {
     await _client.auth.signOut();
+  }
+
+  /// Invia l'email di recupero password con redirect appropriato per Web o Android.
+  Future<void> resetPasswordForEmail(String email) async {
+    final redirectTo = kIsWeb
+        ? (Uri.base.origin.startsWith('http')
+              ? Uri.base.origin
+              : webResetRedirectUrl)
+        : mobileResetRedirectUrl;
+
+    await _client.auth.resetPasswordForEmail(email, redirectTo: redirectTo);
+  }
+
+  /// Aggiorna la password dell'utente corrente (usato nel flusso di recupero password).
+  Future<UserResponse> updatePassword(String newPassword) async {
+    return await _client.auth.updateUser(UserAttributes(password: newPassword));
   }
 
   // --- Contratti ---
