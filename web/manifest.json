@@ -1,11 +1,11 @@
 {
-    "name": "controllore_app",
-    "short_name": "controllore_app",
+    "name": "ControllOre",
+    "short_name": "ControllOre",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#F8FAFC",
+    "theme_color": "#6366F1",
+    "description": "Gestione contratti, lezioni e fatturazione - ControllOre",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

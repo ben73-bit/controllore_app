@@ -1,6 +1,8 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
+import '../services/realtime_sync_service.dart';
 import '../services/supabase_service.dart';
 import '../services/migration_service.dart';
 import '../models/lesson.dart';
@@ -23,6 +25,7 @@ class DashboardScreen extends StatefulWidget {
 class _DashboardScreenState extends State<DashboardScreen> {
   final SupabaseService _supabaseService = SupabaseService();
   final MigrationService _migrationService = MigrationService();
+  StreamSubscription<void>? _realtimeSub;
 
   // Indice per la navigazione desktop (NavigationRail + IndexedStack)
   int _selectedIndex = 0;
@@ -123,11 +126,22 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final now = DateTime.now();
     _selectedMonth = DateTime(now.year, now.month, 1);
     _loadData();
+    _realtimeSub = RealtimeSyncService.instance.onAnyDataChanged.listen((_) {
+      _loadData(silent: true);
+    });
   }
 
-  Future<void> _loadData() async {
+  @override
+  void dispose() {
+    _realtimeSub?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _loadData({bool silent = false}) async {
     if (!mounted) return;
-    setState(() => _isLoading = true);
+    if (!silent) {
+      setState(() => _isLoading = true);
+    }
     try {
       final statsFuture = _isFiltered
           ? _supabaseService.getDashboardStatsByMonth(
@@ -160,7 +174,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         );
       }
     } finally {
-      if (mounted) {
+      if (mounted && _isLoading) {
         setState(() => _isLoading = false);
       }
     }

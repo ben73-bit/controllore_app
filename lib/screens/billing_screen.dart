@@ -1,8 +1,10 @@
+import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import '../models/lesson.dart';
 import '../models/contract.dart';
+import '../services/realtime_sync_service.dart';
 import '../services/supabase_service.dart';
 import '../widgets/responsive_layout.dart';
 
@@ -16,6 +18,7 @@ class BillingScreen extends StatefulWidget {
 class _BillingScreenState extends State<BillingScreen>
     with SingleTickerProviderStateMixin {
   final SupabaseService _service = SupabaseService();
+  StreamSubscription<void>? _realtimeSub;
   late final TabController _tabController;
 
   // Tab "Da Fatturare"
@@ -139,20 +142,29 @@ class _BillingScreenState extends State<BillingScreen>
       if (!_tabController.indexIsChanging) setState(() {});
     });
     _loadAll();
+    _realtimeSub = RealtimeSyncService.instance.onAnyDataChanged.listen((_) {
+      _loadAll(silent: true);
+    });
   }
 
   @override
   void dispose() {
+    _realtimeSub?.cancel();
     _tabController.dispose();
     super.dispose();
   }
 
-  Future<void> _loadAll() async {
-    await Future.wait([_loadUnbilled(), _loadBilled()]);
+  Future<void> _loadAll({bool silent = false}) async {
+    await Future.wait([
+      _loadUnbilled(silent: silent),
+      _loadBilled(silent: silent),
+    ]);
   }
 
-  Future<void> _loadUnbilled() async {
-    setState(() => _loadingUnbilled = true);
+  Future<void> _loadUnbilled({bool silent = false}) async {
+    if (!silent) {
+      setState(() => _loadingUnbilled = true);
+    }
     try {
       final results = await Future.wait([
         _service.getUnbilledLessons(),
@@ -162,6 +174,8 @@ class _BillingScreenState extends State<BillingScreen>
       setState(() {
         _unbilled = results[0] as List<Lesson>;
         _contracts = results[1] as List<Contract>;
+        final unbilledIds = _unbilled.map((l) => l.id).toSet();
+        _selected.removeWhere((id) => !unbilledIds.contains(id));
         if (_unbilledSelectedContract != null &&
             !_contracts.any((c) => c.id == _unbilledSelectedContract!.id)) {
           _unbilledSelectedContract = null;
@@ -174,20 +188,24 @@ class _BillingScreenState extends State<BillingScreen>
     } catch (e) {
       _showError(e);
     } finally {
-      if (mounted) setState(() => _loadingUnbilled = false);
+      if (mounted && _loadingUnbilled) setState(() => _loadingUnbilled = false);
     }
   }
 
-  Future<void> _loadBilled() async {
-    setState(() => _loadingBilled = true);
+  Future<void> _loadBilled({bool silent = false}) async {
+    if (!silent) {
+      setState(() => _loadingBilled = true);
+    }
     try {
       final billed = await _service.getBilledLessons();
       if (!mounted) return;
-      _billed = billed;
+      setState(() {
+        _billed = billed;
+      });
     } catch (e) {
       _showError(e);
     } finally {
-      if (mounted) setState(() => _loadingBilled = false);
+      if (mounted && _loadingBilled) setState(() => _loadingBilled = false);
     }
   }
 

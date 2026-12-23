@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../screens/dashboard_screen.dart';
 import '../screens/login_screen.dart';
 import '../services/app_preferences.dart';
+import '../services/realtime_sync_service.dart';
 import '../services/supabase_service.dart';
 
 class AuthGate extends StatelessWidget {
@@ -26,7 +27,16 @@ class AuthGate extends StatelessWidget {
             snapshot.data?.session ?? supabaseService.currentSession;
 
         WidgetsBinding.instance.addPostFrameCallback((_) {
-          AppPreferences.instance.loadAvatarForUser(session?.user.id);
+          final uid = session?.user.id;
+          AppPreferences.instance.loadAvatarForUser(uid);
+          if (uid != null) {
+            RealtimeSyncService.instance.startForUser(
+              uid,
+              accessToken: session?.accessToken,
+            );
+          } else {
+            RealtimeSyncService.instance.stop();
+          }
         });
 
         if (session != null) {

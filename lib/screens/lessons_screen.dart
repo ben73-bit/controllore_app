@@ -1,9 +1,11 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 import 'package:file_picker/file_picker.dart';
 import '../models/contract.dart';
 import '../models/lesson.dart';
+import '../services/realtime_sync_service.dart';
 import '../services/supabase_service.dart';
 import '../utils/ics_parser.dart';
 import '../widgets/responsive_layout.dart';
@@ -22,6 +24,7 @@ class LessonsScreen extends StatefulWidget {
 
 class _LessonsScreenState extends State<LessonsScreen> {
   final SupabaseService _service = SupabaseService();
+  StreamSubscription<void>? _realtimeSub;
 
   bool _isLoading = true;
   List<Lesson> _lessons = [];
@@ -44,6 +47,15 @@ class _LessonsScreenState extends State<LessonsScreen> {
     super.initState();
     _selectedContract = widget.initialContract;
     _loadAll();
+    _realtimeSub = RealtimeSyncService.instance.onAnyDataChanged.listen((_) {
+      _refreshData();
+    });
+  }
+
+  @override
+  void dispose() {
+    _realtimeSub?.cancel();
+    super.dispose();
   }
 
   Future<void> _loadAll() async {

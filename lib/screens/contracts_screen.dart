@@ -1,6 +1,8 @@
+import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 import '../models/contract.dart';
+import '../services/realtime_sync_service.dart';
 import '../services/supabase_service.dart';
 import '../widgets/responsive_layout.dart';
 import 'add_contract_screen.dart';
@@ -15,6 +17,7 @@ class ContractsScreen extends StatefulWidget {
 
 class _ContractsScreenState extends State<ContractsScreen> {
   final SupabaseService _supabaseService = SupabaseService();
+  StreamSubscription<void>? _realtimeSub;
   bool _isLoading = true;
   List<Contract> _contracts = [];
 
@@ -22,10 +25,21 @@ class _ContractsScreenState extends State<ContractsScreen> {
   void initState() {
     super.initState();
     _loadContracts();
+    _realtimeSub = RealtimeSyncService.instance.onAnyDataChanged.listen((_) {
+      _loadContracts(silent: true);
+    });
   }
 
-  Future<void> _loadContracts() async {
-    setState(() => _isLoading = true);
+  @override
+  void dispose() {
+    _realtimeSub?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _loadContracts({bool silent = false}) async {
+    if (!silent) {
+      setState(() => _isLoading = true);
+    }
     try {
       final contracts = await _supabaseService.getContracts();
       if (!mounted) return;
@@ -39,7 +53,7 @@ class _ContractsScreenState extends State<ContractsScreen> {
         );
       }
     } finally {
-      if (mounted) setState(() => _isLoading = false);
+      if (mounted && _isLoading) setState(() => _isLoading = false);
     }
   }
 
